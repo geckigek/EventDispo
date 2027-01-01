@@ -11,3 +11,4 @@ public/uploads/branding/*
 !public/uploads/branding/.gitkeep
 Dockerfile
 docker-compose*.yml
+docs

@@ -1,93 +1,62 @@
 # EventDispo
 
-Personaldisposition und Schichtplanung für Vereinsveranstaltungen.
+Personaldisposition und Schichtplanung für Vereinsveranstaltungen: Schichten planen, Helfer per E-Mail anfragen, Zusagen einsammeln und den fertigen Plan verteilen. EventDispo läuft auf dem eigenen Server, die Daten bleiben beim Verein.
 
-## Installation mit Docker
+![Schichtplan mit Bereichen, Schichten und eingeteilten Helfern](docs/bilder/schichtplan.png)
 
-Voraussetzungen:
+## Funktionen
 
-- Docker mit Compose auf einem amd64-Server
-- eine Domain oder Subdomain, deren DNS-Eintrag auf den Server zeigt
-- die Ports 80 und 443 sind aus dem Internet erreichbar
+- **Schichtplan** mit Tagen, Bereichen, Stationen und Schichten, auch als PDF
+- **Anfragen per E-Mail:** Helfer sagen über einen Link zu oder ab und brauchen dafür kein Konto
+- **Selbstanmeldung** für Helfer mit Konto, mit Freigabe durch die Planung
+- **Helfer-Pool** für alle Veranstaltungen, mit Import aus Excel
+- **Vorlagen** für wiederkehrende Veranstaltungen
+- **Freigabe und Rundmail:** öffentlicher Link zum Plan und E-Mail an alle Eingeteilten
+- **Rollen und Rechte** für Administration, Planung und Helfer
+- **HTTPS** mit automatischem Let's-Encrypt-Zertifikat
 
-Das HTTPS-Zertifikat holt und erneuert der mitgelieferte Caddy-Dienst automatisch über Let's Encrypt. Du hast schon einen Reverse Proxy? Dann siehe [Eigener Reverse Proxy](#eigener-reverse-proxy).
+<img src="docs/bilder/anfrage-handy.png" alt="Anfrage auf dem Handy: Zu- und Absage für zwei Schichten" width="280">
 
-1. `docker-compose.prod.yml` aus dem [neuesten Release](https://github.com/geckigek/EventDispo/releases/latest) herunterladen.
-2. Daneben eine Datei `.env` anlegen:
+## Schnellstart
 
-   ```env
-   # Beide Werte z. B. mit "openssl rand -hex 32" erzeugen.
-   # Das Datenbankpasswort darf nur Buchstaben und Ziffern enthalten.
-   POSTGRES_PASSWORD=
-   SESSION_SECRET=
-
-   # Domain der Anwendung, ohne https://
-   DOMAIN=dispo.example.org
-   # HTTPS über den mitgelieferten Caddy-Dienst einschalten
-   COMPOSE_PROFILES=https
-   # Öffentliche Adresse, wird für Links in E-Mails verwendet
-   APP_URL=https://${DOMAIN}
-
-   # Erster Administrator, wird nur angelegt, solange es noch keinen gibt (Passwort: mindestens 10 Zeichen)
-   ADMIN_EMAIL=
-   ADMIN_PASSWORD=
-   ```
-
-3. Starten:
-
-   ```bash
-   docker compose -f docker-compose.prod.yml up -d
-   ```
-
-Nach etwa einer Minute ist die Anwendung unter `https://` und deiner Domain erreichbar. Den E-Mail-Versand richtest du nach der Anmeldung unter Admin → SMTP / E-Mail ein.
-
-### Wenn HTTPS nicht funktioniert
-
-Unter Admin → Domain & HTTPS siehst du, ob Domain, Zertifikat und Weiterleitung in Ordnung sind. Kommst du noch nicht auf die Seite, steht die Ursache im Protokoll von Caddy:
+Du brauchst einen Linux-Server (amd64) mit Docker, eine Domain, die auf ihn zeigt, und die offenen Ports 80 und 443. Jeden Schritt ausführlich erklärt die [Installationsanleitung](docs/installation.md).
 
 ```bash
-docker compose -f docker-compose.prod.yml logs caddy
-```
+mkdir eventdispo && cd eventdispo
+curl -fLO https://github.com/geckigek/EventDispo/releases/latest/download/docker-compose.prod.yml
 
-Meist zeigt die Domain noch nicht auf den Server, oder Port 80 bzw. 443 ist durch eine Firewall, den Router oder einen anderen Webserver blockiert. Bei mehreren Fehlversuchen sperrt Let's Encrypt die Domain zeitweise. Behebe deshalb erst die Ursache, bevor du neu startest.
+cat > .env <<EOF
+COMPOSE_FILE=docker-compose.prod.yml
+COMPOSE_PROFILES=https
+DOMAIN=dispo.example.org
+APP_URL=https://\${DOMAIN}
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+SESSION_SECRET=$(openssl rand -hex 32)
+ADMIN_EMAIL=admin@example.org
+ADMIN_PASSWORD='bitte-aendern'
+EOF
+chmod 600 .env
 
-### Eigener Reverse Proxy
-
-Lass `DOMAIN` und `COMPOSE_PROFILES` in der `.env` weg, trag die vollständige Adresse als `APP_URL` ein (z. B. `https://dispo.example.org`) und leite deinen Proxy auf `127.0.0.1:3000` weiter. Der Proxy muss HTTPS anbieten. Ohne HTTPS funktioniert die Anmeldung nicht, außer beim Test über `http://localhost:3000`.
-
-### Aktualisieren
-
-Vorher die Datenbank sichern. Änderungen am Datenbankschema werden beim Start automatisch angewendet.
-
-```bash
-docker compose -f docker-compose.prod.yml exec -T db pg_dump -U eventdispo eventdispo > backup.sql
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
-```
-
-## Entwicklung
-
-Voraussetzung: Node.js 22 und Docker (für PostgreSQL).
-
-```bash
-cp .env.example .env
+nano .env               # DOMAIN, ADMIN_EMAIL und ADMIN_PASSWORD anpassen
 docker compose up -d
-npm install
-npx prisma migrate deploy
-npm run db:seed
-npm run dev
 ```
 
-Der Seed legt Demo-Konten mit bekannten Passwörtern an (z. B. `admin@example.com` / `admin123`) und ist nur für die Entwicklung gedacht.
+Nach etwa einer Minute ist EventDispo unter deiner Domain erreichbar.
 
-## Release veröffentlichen
+## Dokumentation
 
-```bash
-npm version minor   # erhöht die Version, erzeugt Commit und Tag vX.Y.Z
-git push --follow-tags
-```
+| Anleitung | Inhalt |
+|---|---|
+| [Installation](docs/installation.md) | Vom leeren Server bis zur ersten Anmeldung |
+| [Konfiguration](docs/konfiguration.md) | Alle Einstellungen, E-Mail-Versand, Rollen und Rechte |
+| [HTTPS und Reverse Proxy](docs/https.md) | Let's Encrypt, eigener Proxy, Betrieb ohne Internetzugang |
+| [Betrieb](docs/betrieb.md) | Aktualisieren, sichern, wiederherstellen, umziehen, Passwort zurücksetzen |
+| [Fehlerbehebung](docs/fehlerbehebung.md) | Häufige Probleme und ihre Lösung |
+| [Entwicklung](docs/entwicklung.md) | Lokale Umgebung und Veröffentlichung neuer Versionen |
 
-GitHub Actions baut und testet das Image, veröffentlicht es auf Docker Hub und legt das GitHub-Release an.
+## Hilfe und Fehler melden
+
+Schau zuerst in die [Fehlerbehebung](docs/fehlerbehebung.md). Hilft das nicht, eröffne ein [Issue](https://github.com/geckigek/EventDispo/issues) mit der verwendeten Version und der Fehlermeldung. Entferne vorher Passwörter, E-Mail-Adressen und andere persönliche Daten aus Protokollen.
 
 ## Lizenz
 
