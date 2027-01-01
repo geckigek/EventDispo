@@ -3,7 +3,6 @@ import { LoginForm } from "@/components/LoginForm";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { getAppSession } from "@/lib/api-session";
 import { getSiteBranding } from "@/lib/branding";
-import { prisma } from "@/lib/prisma";
 
 /** Dekorativer Beispielplan: Spalten 1–12 entsprechen 10 bis 22 Uhr. */
 const PLAN: { area: string; shifts: { from: number; to: number; className: string }[] }[] = [
@@ -59,11 +58,7 @@ function ShiftPlanMotif() {
 
 export default async function LoginPage() {
   const session = await getAppSession();
-  if (session.user) {
-    // Gegen die DB prüfen, damit sich Inhaber einer veralteten Session neu anmelden können.
-    const user = await prisma.user.findUnique({ where: { id: session.user.userId }, select: { id: true } });
-    if (user) redirect("/dashboard");
-  }
+  if (session.user) redirect("/dashboard");
 
   const { menuLogoPath } = await getSiteBranding();
 

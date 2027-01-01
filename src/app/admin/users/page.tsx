@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { PasswordResetModal } from "./PasswordResetModal";
 
 type VolunteerRef = { id: string; fullName: string; email: string };
 
@@ -44,6 +46,8 @@ export default function AdminUsersPage() {
   const [unlinkedVolunteers, setUnlinkedVolunteers] = useState<VolunteerRef[]>([]);
   /** Konto, für das gerade ein Helfer-Eintrag ausgewählt wird */
   const [linkingId, setLinkingId] = useState<string | null>(null);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [resetUser, setResetUser] = useState<UserRow | null>(null);
   const [linkAllPending, setLinkAllPending] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -61,6 +65,7 @@ export default function AdminUsersPage() {
     }
     setUsers(j.users ?? []);
     setUnlinkedVolunteers(j.unlinkedVolunteers ?? []);
+    setCurrentUserId(j.currentUserId ?? null);
     setErr(null);
   }, []);
 
@@ -192,7 +197,7 @@ export default function AdminUsersPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Benutzer</h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Neue Benutzer anlegen und Rollen zuweisen. Der letzte Administrator kann nicht heruntergestuft werden.
+          Benutzer anlegen, Rollen zuweisen und Passwörter zurücksetzen. Der letzte Administrator kann nicht heruntergestuft werden.
         </p>
       </div>
 
@@ -363,6 +368,7 @@ export default function AdminUsersPage() {
               <th className="px-3 py-2 font-semibold">E-Mail</th>
               <th className="px-3 py-2 font-semibold">Rolle</th>
               <th className="px-3 py-2 font-semibold">Helfer-Eintrag</th>
+              <th className="px-3 py-2 font-semibold">Passwort</th>
             </tr>
           </thead>
           <tbody>
@@ -446,11 +452,29 @@ export default function AdminUsersPage() {
                     <span className="text-slate-500 dark:text-slate-400">–</span>
                   )}
                 </td>
+                <td className="px-3 py-2">
+                  {u.id === currentUserId ? (
+                    <Link href="/konto" className="text-xs font-medium text-brand-blue hover:underline dark:text-sky-400">
+                      Mein Konto
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setResetUser(u)}
+                      aria-label={`Passwort von ${u.name} zurücksetzen`}
+                      className="text-xs font-medium text-brand-blue hover:underline dark:text-sky-400"
+                    >
+                      Zurücksetzen…
+                    </button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {resetUser && <PasswordResetModal user={resetUser} onClose={() => setResetUser(null)} />}
     </div>
   );
 }

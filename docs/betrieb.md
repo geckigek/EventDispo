@@ -141,7 +141,9 @@ Lösch den alten Server erst, wenn auf dem neuen alles funktioniert.
 
 ## Passwort zurücksetzen
 
-Wer sein Passwort kennt, ändert es unter *Mein Konto*. Eine Funktion „Passwort vergessen“ gibt es derzeit nicht. Mit Zugang zum Server setzt du ein neues Passwort so, auch für Administratoren:
+Wer sein Passwort kennt, ändert es unter *Mein Konto*. Hat jemand es vergessen, setzt ein Administrator es unter *Administration → Benutzer* zurück (ab Version 0.4). Dabei wird die Person auf allen Geräten abgemeldet.
+
+Kommt kein Administrator mehr in die Anwendung, hilft der Zugang zum Server (ab Version 0.4):
 
 ```bash
 read -rp  'E-Mail des Kontos: ' EMAIL
@@ -153,19 +155,19 @@ const bcrypt = require("bcryptjs");
 const { EMAIL, NEUES_PASSWORT } = process.env;
 if (!EMAIL || (NEUES_PASSWORT ?? "").length < 10) throw new Error("E-Mail fehlt oder Passwort zu kurz (mindestens 10 Zeichen)");
 new PrismaClient().user
-  .update({ where: { email: EMAIL.toLowerCase() }, data: { passwordHash: bcrypt.hashSync(NEUES_PASSWORT, 12) } })
+  .update({ where: { email: EMAIL.toLowerCase() }, data: { passwordHash: bcrypt.hashSync(NEUES_PASSWORT, 12), sessionVersion: { increment: 1 } } })
   .then((u) => console.log("Passwort geändert für", u.email), () => console.log("Kein Konto mit dieser E-Mail gefunden"))
   .then(() => process.exit());
 EOF
 unset NEUES_PASSWORT
 ```
 
-Gib das neue Passwort auf sicherem Weg weiter und bitte die Person, es gleich zu ändern.
+Gib ein neues Passwort immer auf sicherem Weg weiter und bitte die Person, es gleich zu ändern.
 
 ## Sicherheit
 
 - **Aktuell bleiben:** EventDispo, Docker und das Betriebssystem regelmäßig aktualisieren.
-- **Starke Passwörter verwenden,** vor allem für Administratoren. EventDispo begrenzt die Zahl der Anmeldeversuche nicht.
+- **Starke Passwörter verwenden,** vor allem für Administratoren. Nach 10 Fehlversuchen für ein Konto sperrt EventDispo weitere Versuche von derselben Adresse für bis zu 15 Minuten (ab Version 0.4).
 - **Wenige Administratoren:** Für die Planung genügen die Rollen Eventplaner und Event-Admin.
 - **Öffentliche Links:** Wer den öffentlichen Link zum Schichtplan hat, sieht die Namen der Eingeteilten. Gib ihn nur an die weiter, die ihn brauchen.
 - **Datenschutz:** EventDispo speichert Namen, E-Mail-Adressen, Telefonnummern und Einsätze. Der Verein ist dafür verantwortlich. Kläre, wen du darüber informieren musst und wann Daten gelöscht werden.

@@ -4,6 +4,8 @@ import { SystemRole } from "@prisma/client";
 export type SessionUser = {
   userId: string;
   role: SystemRole;
+  /** Fehlt in Cookies aus Versionen vor 0.4.0 und entspricht dann 0. */
+  sessionVersion?: number;
 };
 
 export type SessionData = {

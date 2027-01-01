@@ -44,7 +44,7 @@ Hinweise:
 
 ## Rollen und Rechte
 
-Konten legst du unter *Administration → Benutzer* an. Teile das Passwort der Person auf sicherem Weg mit, sie kann es unter *Mein Konto* ändern.
+Konten legst du unter *Administration → Benutzer* an. Teile das Passwort der Person auf sicherem Weg mit, sie kann es unter *Mein Konto* ändern. Vergessene Passwörter setzt du ebenfalls hier zurück.
 
 | Recht | Administrator | Eventplaner | Event-Admin | Helfer |
 |---|:---:|:---:|:---:|:---:|

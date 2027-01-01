@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { getAdminUserId } from "@/lib/admin-session";
+import { clearLoginAttempts } from "@/lib/login-limit";
+import { hashPassword } from "@/lib/password";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const putSchema = z.object({ password: z.string().min(8).max(200) });
+
+type Params = { params: Promise<{ id: string }> };
+
+/** Setzt ein neues Passwort und beendet alle bestehenden Anmeldungen des Kontos. */
+export async function PUT(req: Request, props: Params) {
+  const { id } = await props.params;
+  const adminId = await getAdminUserId();
+  if (!adminId) {
+    return NextResponse.json({ error: "Nur für Administratoren." }, { status: 403 });
+  }
+  if (id === adminId) {
+    return NextResponse.json({ error: "Dein eigenes Passwort änderst du unter „Mein Konto“." }, { status: 400 });
+  }
+
+  const parsed = putSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Das Passwort muss mindestens 8 Zeichen haben." }, { status: 400 });
+  }
+
+  const target = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+  if (!target) {
+    return NextResponse.json({ error: "Benutzer nicht gefunden" }, { status: 404 });
+  }
+
+  await prisma.user.update({
+    where: { id },
+    data: { passwordHash: await hashPassword(parsed.data.password), sessionVersion: { increment: 1 } },
+  });
+  clearLoginAttempts(target.email);
+  return NextResponse.json({ ok: true });
+}

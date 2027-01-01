@@ -44,7 +44,7 @@ export async function GET() {
     }),
   ]);
 
-  return NextResponse.json({ users, unlinkedVolunteers });
+  return NextResponse.json({ users, unlinkedVolunteers, currentUserId: adminId });
 }
 
 export async function POST(req: Request) {

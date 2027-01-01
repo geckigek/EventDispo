@@ -103,7 +103,7 @@ export async function PATCH(req: Request) {
         ...(name !== undefined ? { name: name.trim() } : {}),
         ...(emailChanging ? { email: emailNorm, emailSelfChangedAt: new Date() } : {}),
         ...(phoneVal !== undefined ? { phone: phoneVal } : {}),
-        ...(newPassword ? { passwordHash } : {}),
+        ...(newPassword ? { passwordHash, sessionVersion: { increment: 1 } } : {}),
       },
     });
 
@@ -121,8 +121,18 @@ export async function PATCH(req: Request) {
 
   const fresh = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { id: true, email: true, name: true, role: true, phone: true },
+    select: { id: true, email: true, name: true, role: true, phone: true, sessionVersion: true },
   });
+  if (!fresh) {
+    return NextResponse.json({ error: "Benutzer nicht gefunden" }, { status: 404 });
+  }
 
-  return NextResponse.json({ user: fresh, message: "Profil gespeichert." });
+  const { sessionVersion, ...profile } = fresh;
+  if (newPassword) {
+    // Andere Geräte werden abgemeldet, dieses bleibt angemeldet.
+    session.user.sessionVersion = sessionVersion;
+    await session.save();
+  }
+
+  return NextResponse.json({ user: profile, message: "Profil gespeichert." });
 }

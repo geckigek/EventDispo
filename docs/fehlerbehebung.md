@@ -79,6 +79,12 @@ Die Seite wurde über `http://` geöffnet. Die Anmeldung funktioniert nur über 
 
 Der Wert von `ADMIN_PASSWORD` gilt nur beim allerersten Start, spätere Änderungen in der `.env` bleiben wirkungslos. Setz das Passwort wie unter [Passwort zurücksetzen](betrieb.md#passwort-zurücksetzen) beschrieben neu.
 
+### „Zu viele Anmeldeversuche“
+
+Nach 10 Fehlversuchen für ein Konto ist die Anmeldung von dieser Adresse aus gesperrt. Warte die angezeigte Zeit ab, höchstens 15 Minuten. Setzt ein Administrator das Passwort zurück, endet die Sperre sofort. Notfalls hebt `docker compose restart app` alle Sperren auf.
+
+Sind viele Personen gleichzeitig betroffen, gibt ein eigener Reverse Proxy vermutlich die Adresse der Besucher nicht weiter. Er muss den Header `X-Forwarded-For` setzen, siehe [Beispiel für nginx](https.md#proxy-direkt-auf-dem-server).
+
 ## E-Mail
 
 ### Es kommen keine E-Mails an

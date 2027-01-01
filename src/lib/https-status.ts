@@ -2,6 +2,7 @@ import { lookup } from "dns/promises";
 import http from "http";
 import { isIP } from "net";
 import tls from "tls";
+import { isPrivateAddress } from "@/lib/ip";
 
 /** Prüft Domain und HTTPS der in APP_URL hinterlegten Adresse. Es werden nur Werte aus der .env geprüft, keine Nutzereingaben. */
 
@@ -25,11 +26,6 @@ const TIMEOUT_MS = 5000;
 /** Caddy erneuert Wochen vor Ablauf; so kurz davor ist die Erneuerung offenbar gescheitert. */
 const EXPIRY_WARN_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function isPrivateAddress(ip: string): boolean {
-  const v4 = ip.replace(/^::ffff:/i, "");
-  return /^(0|10|127)\.|^192\.168\.|^169\.254\.|^172\.(1[6-9]|2\d|3[01])\.|^::1?$|^f[cd]|^fe[89ab]/i.test(v4);
-}
 
 function probeTls(host: string, port: number, servername: string): Promise<Probe> {
   return new Promise((resolve) => {

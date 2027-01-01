@@ -114,6 +114,8 @@ model User {
   createdAt    DateTime   @default(now())
   /// Gesetzt, wenn die Person ihre E-Mail selbst geändert hat (unbestätigt, keine automatische Helfer-Verknüpfung)
   emailSelfChangedAt DateTime?
+  /// Wird bei Passwortänderungen erhöht; Anmeldungen mit älterem Stand sind ungültig
+  sessionVersion     Int       @default(0)
   updatedAt    DateTime   @updatedAt
 
   eventsCreated Event[] @relation("EventCreator")
