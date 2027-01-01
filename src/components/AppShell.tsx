@@ -15,6 +15,7 @@ const ADMIN_ITEMS: NavItem[] = [
   { href: "/admin/users", label: "Benutzer", icon: "user" },
   { href: "/admin/permissions", label: "Rollen & Rechte", icon: "shield" },
   { href: "/admin/smtp", label: "E-Mail (SMTP)", icon: "mail" },
+  { href: "/admin/https", label: "Domain & HTTPS", icon: "lock" },
   { href: "/admin/branding", label: "Branding", icon: "image" },
 ];
 

@@ -15,6 +15,9 @@ const PATHS = {
   moon: "M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z",
   logout: "M10 4H4v16h6M9 12h12M17 8l4 4-4 4",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5",
+  lock: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  alert: "M12 4L2.5 20h19zM12 10v4M12 17h.01",
   arrow: "M4 12h16M14 6l6 6-6 6",
 } as const;
 

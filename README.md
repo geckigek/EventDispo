@@ -43,7 +43,7 @@ Nach etwa einer Minute ist die Anwendung unter `https://` und deiner Domain erre
 
 ### Wenn HTTPS nicht funktioniert
 
-Die Ursache steht im Protokoll von Caddy:
+Unter Admin → Domain & HTTPS siehst du, ob Domain, Zertifikat und Weiterleitung in Ordnung sind. Kommst du noch nicht auf die Seite, steht die Ursache im Protokoll von Caddy:
 
 ```bash
 docker compose -f docker-compose.prod.yml logs caddy

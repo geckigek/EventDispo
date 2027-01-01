@@ -20,6 +20,9 @@ export default function AdminPage() {
           <LinkRow href="/admin/smtp" icon="mail" title="E-Mail (SMTP)" description="Server für System-E-Mails" />
         </li>
         <li>
+          <LinkRow href="/admin/https" icon="lock" title="Domain & HTTPS" description="Zertifikat und Erreichbarkeit prüfen" />
+        </li>
+        <li>
           <LinkRow
             href="/admin/branding"
             icon="image"
