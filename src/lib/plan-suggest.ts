@@ -18,7 +18,12 @@ export type SuggestedShift = Times & {
   /** Freie Plätze mit der vorgeschlagenen Person */
   slots: { id: string; volunteerId: string | null }[];
   /** Alle, die die Schicht übernehmen könnten, die passendsten zuerst */
-  candidates: { id: string; hints: Hint[] }[];
+  candidates: {
+    id: string;
+    hints: Hint[];
+    /** Hat zu dieser Zeit schon eine Schicht oder Anfrage */
+    busy: boolean;
+  }[];
   /** Personen, die nur wegen ihres unbekannten Alters nicht infrage kommen */
   ageUnknown: number;
 };
@@ -28,10 +33,27 @@ export type PlanSuggestion = {
   people: Record<string, { name: string; shifts: number }>;
 };
 
+export type PlanChoice = { slotId: string; volunteerId: string };
+
 type Candidate = { id: string; hints: Hint[]; dislikes: boolean; fit: number };
 
 const RESERVING = { notIn: [AssignmentStatus.DECLINED, AssignmentStatus.SUPERSEDED] };
 const overlaps = (a: Times, b: Times) => shiftTimesOverlap(a.startTime, a.endTime, b.startTime, b.endTime);
+
+/** Warum passt die Wahl nicht? null, wenn sie passt. Merkt sich passende Wahlen in taken. */
+function checkChoice(
+  shifts: Awaited<ReturnType<typeof loadOpenShifts>>["shifts"],
+  taken: Map<string, Times[]>,
+  { slotId, volunteerId }: PlanChoice,
+): string | null {
+  const open = shifts.find((s) => s.slots.some((slot) => slot.id === slotId));
+  if (!open) return "Der Platz ist nicht frei.";
+  if (!open.candidates.some((c) => c.id === volunteerId)) return "Die Person kommt für diese Schicht nicht infrage.";
+  const times = taken.get(volunteerId) ?? [];
+  if (times.some((t) => overlaps(t, open.shift))) return "Die Person hat zu dieser Zeit schon eine Schicht.";
+  taken.set(volunteerId, [...times, open.shift]);
+  return null;
+}
 
 /** Freie Plätze eines Tages und wer sie übernehmen könnte. */
 async function loadOpenShifts(eventId: string, eventDayId: string) {
@@ -173,11 +195,18 @@ async function loadOpenShifts(eventId: string, eventDayId: string) {
  * Schlägt für jeden freien Platz eine Person vor, speichert aber nichts.
  * Reihenfolge: passende Zeit, Wunsch oder passender Tag, Erfahrung; bei gleicher Eignung, wer bisher weniger Schichten hat.
  * „Bitte nicht“ kommt erst zum Zug, wenn sonst niemand bleibt.
+ * Mit preset wird nichts berechnet, sondern die vorhandene Wahl gezeigt, soweit sie noch passt.
  */
-export async function suggestPlan(eventId: string, eventDayId: string, areaId: string | null): Promise<PlanSuggestion> {
+export async function suggestPlan(
+  eventId: string,
+  eventDayId: string,
+  areaId: string | null,
+  preset?: PlanChoice[],
+): Promise<PlanSuggestion> {
   const { shifts: all, volunteers, busy, counts } = await loadOpenShifts(eventId, eventDayId);
   const shifts = areaId ? all.filter((s) => s.areaId === areaId) : all;
   const before = new Map(counts);
+  const busyBefore = new Map(busy);
 
   // Bei Gleichstand je Veranstaltung eine andere Reihenfolge, sonst träfe es immer den Anfang des Alphabets.
   const draw = new Map(volunteers.map((v) => [v.id, createHash("sha256").update(eventId + v.id).digest("hex")]));
@@ -187,7 +216,17 @@ export async function suggestPlan(eventId: string, eventDayId: string, areaId: s
     (counts.get(a.id) ?? 0) - (counts.get(b.id) ?? 0) ||
     (draw.get(a.id)! < draw.get(b.id)! ? -1 : 1);
 
-  const open = shifts.map((s) => ({ ...s, candidates: [...s.candidates].sort(compare), picked: [] as string[] }));
+  for (const s of shifts) s.candidates.sort(compare);
+
+  if (preset) {
+    const taken = new Map(busy);
+    const chosen = new Map(
+      preset.filter((c) => checkChoice(all, taken, c) === null).map((c) => [c.slotId, c.volunteerId]),
+    );
+    return toSuggestion((slotId) => chosen.get(slotId) ?? null);
+  }
+
+  const open = shifts.map((s) => ({ ...s, picked: [] as string[] }));
   for (const allowDislikes of [false, true]) {
     const waiting = open.map((shift) => ({
       shift,
@@ -212,23 +251,42 @@ export async function suggestPlan(eventId: string, eventDayId: string, areaId: s
     }
   }
 
-  return {
-    shifts: open.map(({ shift, area, task, slots, candidates, ageUnknown, picked }) => ({
-      id: shift.id,
-      area,
-      task,
-      label: shift.label,
-      startTime: shift.startTime,
-      endTime: shift.endTime,
-      slots: slots.map((s, i) => ({ id: s.id, volunteerId: picked[i] ?? null })),
-      candidates: candidates.map(({ id, hints }) => ({ id, hints })),
-      ageUnknown,
-    })),
-    people: Object.fromEntries(volunteers.map((v) => [v.id, { name: v.fullName, shifts: before.get(v.id) ?? 0 }])),
-  };
+  const result = new Map(open.flatMap((s) => s.slots.map((slot, i) => [slot.id, s.picked[i] ?? null] as const)));
+  return toSuggestion((slotId) => result.get(slotId) ?? null);
+
+  function toSuggestion(personFor: (slotId: string) => string | null): PlanSuggestion {
+    return {
+      shifts: shifts.map(({ shift, area, task, slots, candidates, ageUnknown }) => ({
+        id: shift.id,
+        area,
+        task,
+        label: shift.label,
+        startTime: shift.startTime,
+        endTime: shift.endTime,
+        slots: slots.map((s) => ({ id: s.id, volunteerId: personFor(s.id) })),
+        candidates: candidates.map(({ id, hints }) => ({
+          id,
+          hints,
+          busy: !!busyBefore.get(id)?.some((t) => overlaps(t, shift)),
+        })),
+        ageUnknown,
+      })),
+      people: Object.fromEntries(volunteers.map((v) => [v.id, { name: v.fullName, shifts: before.get(v.id) ?? 0 }])),
+    };
+  }
 }
 
-export type PlanChoice = { slotId: string; volunteerId: string };
+/** Prüft eine Auswahl, ohne etwas zu speichern. Gibt zu jeder unpassenden Wahl den Grund zurück. */
+export async function findPlanProblems(eventId: string, eventDayId: string, choices: PlanChoice[]) {
+  const { shifts, busy } = await loadOpenShifts(eventId, eventDayId);
+  const taken = new Map(busy);
+  const slots = new Set<string>();
+  return choices.flatMap((choice) => {
+    const reason = slots.has(choice.slotId) ? "Der Platz kommt mehrfach vor." : checkChoice(shifts, taken, choice);
+    slots.add(choice.slotId);
+    return reason ? [{ ...choice, reason }] : [];
+  });
+}
 
 /**
  * Übernimmt freigegebene Vorschläge als nicht angefragte Einteilungen. Was inzwischen nicht mehr passt,
@@ -236,7 +294,6 @@ export type PlanChoice = { slotId: string; volunteerId: string };
  */
 export async function applyPlan(eventId: string, eventDayId: string, choices: PlanChoice[]): Promise<number> {
   const { shifts, busy } = await loadOpenShifts(eventId, eventDayId);
-  const bySlot = new Map(shifts.flatMap((s) => s.slots.map((slot) => [slot.id, s] as const)));
 
   return prisma.$transaction(async (tx) => {
     // Gleichzeitige Übernahmen desselben Tages nacheinander, sonst wären Überschneidungen möglich.
@@ -250,23 +307,20 @@ export async function applyPlan(eventId: string, eventDayId: string, choices: Pl
       select: { volunteerId: true, shiftSlot: { select: { shift: { select: { startTime: true, endTime: true } } } } },
     });
     const taken = new Map(busy);
-    const occupy = (id: string, t: Times) => void taken.set(id, [...(taken.get(id) ?? []), t]);
-    for (const a of current) occupy(a.volunteerId!, a.shiftSlot.shift);
+    for (const a of current) taken.set(a.volunteerId!, [...(taken.get(a.volunteerId!) ?? []), a.shiftSlot.shift]);
 
     let saved = 0;
     for (const { slotId, volunteerId } of choices) {
-      const open = bySlot.get(slotId);
-      if (!open?.candidates.some((c) => c.id === volunteerId)) continue;
-      if (taken.get(volunteerId)?.some((t) => overlaps(t, open.shift))) continue;
+      const before = taken.get(volunteerId) ?? [];
+      if (checkChoice(shifts, taken, { slotId, volunteerId })) continue;
 
       const draft = { volunteerId, status: AssignmentStatus.DRAFT, inviteSentAt: null };
       let { count } = await tx.assignment.updateMany({ where: { shiftSlotId: slotId, volunteerId: null }, data: draft });
       if (count === 0) {
         ({ count } = await tx.assignment.createMany({ data: [{ shiftSlotId: slotId, ...draft }], skipDuplicates: true }));
       }
-      if (count === 0) continue;
-      occupy(volunteerId, open.shift);
-      saved++;
+      if (count === 0) taken.set(volunteerId, before);
+      saved += count;
     }
     return saved;
   });

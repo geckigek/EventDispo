@@ -9,6 +9,7 @@ import { ScheduleAreas } from "@/components/ScheduleAreas";
 import { sendWithAgeConfirm } from "@/lib/age-confirm";
 import { windowCoversShift, windowLabel } from "@/lib/availability";
 import { personHints, type Hint } from "@/lib/person-hints";
+import type { ProposalInfo } from "@/lib/plan-proposal";
 import type { PlanningInfo } from "@/lib/planning-info";
 import { shiftDisplayLabel } from "@/lib/shift-display";
 import { isShiftOpenForSelfSignup } from "@/lib/self-signup-policy";
@@ -480,7 +481,8 @@ export function DispoBoard({
   const [pickerAnchor, setPickerAnchor] = useState<{ x: number; y: number } | null>(null);
   const [assignSearch, setAssignSearch] = useState("");
   const [confirming, setConfirming] = useState<{ slotId: string; volunteer: Volunteer; shift: string } | null>(null);
-  const [suggesting, setSuggesting] = useState(false);
+  const [suggesting, setSuggesting] = useState<"rules" | "proposal" | null>(null);
+  const [proposal, setProposal] = useState<Omit<ProposalInfo, "createdAt"> | null>(null);
   const [planMsg, setPlanMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -498,6 +500,7 @@ export function DispoBoard({
     setDeclinedBySlot(data.declinedBySlot ?? {});
     setUnsentByVolunteer(data.unsentByVolunteer ?? {});
     setPlanning(data.planning ?? null);
+    setProposal(data.proposal ?? null);
     setLoading(false);
   }, [eventId, eventDayId]);
 
@@ -627,6 +630,14 @@ export function DispoBoard({
     [load],
   );
 
+  async function discardProposal(proposalId: string) {
+    if (!confirm("Vorschlag der KI verwerfen?")) return;
+    const query = new URLSearchParams({ eventDayId, proposalId });
+    const r = await fetch(`/api/events/${eventId}/plan-suggestion?${query}`, { method: "DELETE" }).catch(() => null);
+    if (!r?.ok) alert("Verwerfen fehlgeschlagen.");
+    await load();
+  }
+
   function openAssignPicker(slotId: string, clientX: number, clientY: number) {
     setPickerSlotId(slotId);
     setPickerAnchor({ x: clientX, y: clientY });
@@ -679,10 +690,11 @@ export function DispoBoard({
         <PlanSuggestionDialog
           eventId={eventId}
           eventDayId={eventDayId}
-          areaId={areaIdFilter || null}
-          onClose={() => setSuggesting(false)}
+          areaId={suggesting === "rules" ? areaIdFilter || null : null}
+          fromProposal={suggesting === "proposal"}
+          onClose={() => setSuggesting(null)}
           onSaved={(message) => {
-            setSuggesting(false);
+            setSuggesting(null);
             setPlanMsg(message);
             void load();
           }}
@@ -707,7 +719,7 @@ export function DispoBoard({
             className="btn-primary h-10"
             onClick={() => {
               setPlanMsg(null);
-              setSuggesting(true);
+              setSuggesting("rules");
             }}
           >
             Plan vorschlagen
@@ -716,6 +728,31 @@ export function DispoBoard({
             Sucht passende Personen für die freien Plätze. Du entscheidest, was übernommen wird.
           </p>
         </div>
+      )}
+      {canWrite && !isPast && proposal && (
+        <section className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-brand-blue/40 bg-brand-blue/5 p-4 text-sm text-slate-900 dark:border-sky-700 dark:bg-sky-950/40 dark:text-slate-100">
+          <div className="min-w-0 flex-1 basis-60">
+            <h2 className="break-words font-semibold">
+              Vorschlag von {proposal.source}: {proposal.count === 1 ? "1 Platz" : `${proposal.count} Plätze`}
+            </h2>
+            {proposal.note && <p className="mt-1 break-words">{proposal.note}</p>}
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="btn-primary h-10"
+              onClick={() => {
+                setPlanMsg(null);
+                setSuggesting("proposal");
+              }}
+            >
+              Prüfen
+            </button>
+            <button type="button" className="btn-secondary h-10" onClick={() => void discardProposal(proposal.id)}>
+              Verwerfen
+            </button>
+          </div>
+        </section>
       )}
       {planMsg && (
         <p role="status" className="mb-6 bg-slate-100 px-4 py-3 text-sm text-slate-800 dark:bg-slate-700 dark:text-slate-100">

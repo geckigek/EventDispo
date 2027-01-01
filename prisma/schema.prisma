@@ -95,6 +95,8 @@ model AppSettings {
   smtpFrom         String?
   /// STARTTLS (587), SSL/SMTPS (465), oder keine Verschlüsselung
   smtpEncryption   String?
+  /// Dürfen KI-Programme über /mcp zugreifen?
+  mcpEnabled       Boolean  @default(false)
   updatedAt        DateTime @default(now()) @updatedAt
 }
 
@@ -125,6 +127,80 @@ model User {
   eventsCreated Event[] @relation("EventCreator")
   volunteer     Volunteer?
   passwordResetToken PasswordResetToken?
+  mcpAccesses   McpAccess[]
+  mcpAuthCodes  McpAuthCode[]
+  mcpCalls      McpCall[]
+}
+
+/// KI-Programm, das sich für die Anmeldung per OAuth selbst registriert hat
+model McpClient {
+  id           String   @id @default(cuid())
+  /// Vom Programm angegeben, nicht geprüft
+  name         String
+  redirectUris String[]
+  createdAt    DateTime @default(now())
+
+  codes    McpAuthCode[]
+  accesses McpAccess[]
+}
+
+/// Einmal-Code zwischen Zustimmung und Token (OAuth)
+model McpAuthCode {
+  codeHash       String    @id
+  clientId       String
+  client         McpClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionVersion Int
+  redirectUri    String
+  codeChallenge  String
+  expiresAt      DateTime
+}
+
+/// Zugang eines KI-Programms mit den Rechten eines Kontos; gespeichert sind nur Hashes
+model McpAccess {
+  id               String     @id @default(cuid())
+  userId           String
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  /// Nur bei Anmeldung per OAuth, sonst selbst erzeugter Schlüssel
+  clientId         String?
+  client           McpClient? @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  tokenHash        String     @unique
+  expiresAt        DateTime
+  refreshHash      String?    @unique
+  refreshExpiresAt DateTime?
+  /// Nach einer Passwortänderung gilt der Zugang nicht mehr
+  sessionVersion   Int
+  createdAt        DateTime   @default(now())
+  lastUsedAt       DateTime?
+
+  @@index([userId])
+}
+
+/// Protokoll der KI-Zugriffe
+model McpCall {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessName String
+  action     String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// Von einer KI abgelegter Vorschlag; gilt erst nach Freigabe durch die Planung
+model PlanProposal {
+  id         String   @id @default(cuid())
+  eventDayId String   @unique
+  eventDay   EventDay @relation(fields: [eventDayId], references: [id], onDelete: Cascade)
+  /// Name des Zugangs, der ihn abgelegt hat
+  source     String
+  note       String?
+  /// PlanChoice[] aus src/lib/plan-suggest.ts
+  choices    Json
+  createdAt  DateTime @default(now())
 }
 
 /// Link für „Passwort vergessen“, höchstens einer pro Konto
@@ -269,6 +345,7 @@ model EventDay {
 
   areas          DispositionArea[]
   availabilities EventAvailability[]
+  proposal       PlanProposal?
 
   @@unique([eventId, date])
 }

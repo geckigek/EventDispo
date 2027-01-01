@@ -2,16 +2,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
+import { loadProposal, planChoicesSchema, removeProposal } from "@/lib/plan-proposal";
 import { applyPlan, suggestPlan } from "@/lib/plan-suggest";
 import { prisma } from "@/lib/prisma";
 import { isPastDay } from "@/lib/shift-confirmation";
 
 const postSchema = z.object({
   eventDayId: z.string().min(1),
-  assignments: z
-    .array(z.object({ slotId: z.string().min(1), volunteerId: z.string().min(1) }))
-    .min(1)
-    .max(2000),
+  assignments: planChoicesSchema,
+  /** Geprüfter Vorschlag einer KI; er ist damit erledigt. */
+  proposalId: z.string().optional(),
 });
 
 type Params = { params: Promise<{ id: string }> };
@@ -29,14 +29,20 @@ async function checkDay(eventId: string, eventDayId: string): Promise<NextRespon
   return null;
 }
 
-/** Vorschlag für die freien Plätze eines Tages; speichert nichts. */
+/** Vorschlag für die freien Plätze eines Tages, mit proposal=1 der abgelegte einer KI. Speichert nichts. */
 export async function GET(req: Request, props: Params) {
   const { id } = await props.params;
   const { searchParams } = new URL(req.url);
   const eventDayId = searchParams.get("eventDayId") ?? "";
   const denied = await checkDay(id, eventDayId);
   if (denied) return denied;
-  return NextResponse.json(await suggestPlan(id, eventDayId, searchParams.get("areaId")));
+  if (!searchParams.has("proposal")) {
+    return NextResponse.json(await suggestPlan(id, eventDayId, searchParams.get("areaId")));
+  }
+  const proposal = await loadProposal(eventDayId);
+  if (!proposal) return NextResponse.json({ error: "Diesen Vorschlag gibt es nicht mehr." }, { status: 404 });
+  const { choices, ...info } = proposal;
+  return NextResponse.json({ ...(await suggestPlan(id, eventDayId, null, choices)), proposal: info });
 }
 
 /** Übernimmt die von der Planung freigegebenen Einteilungen, ohne E-Mails zu verschicken. */
@@ -44,10 +50,22 @@ export async function POST(req: Request, props: Params) {
   const { id } = await props.params;
   const parsed = postSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Daten" }, { status: 400 });
-  const { eventDayId, assignments } = parsed.data;
+  const { eventDayId, assignments, proposalId } = parsed.data;
   const denied = await checkDay(id, eventDayId);
   if (denied) return denied;
 
   const saved = await applyPlan(id, eventDayId, assignments);
+  if (proposalId) await removeProposal(proposalId, eventDayId);
   return NextResponse.json({ saved, skipped: assignments.length - saved });
+}
+
+/** Verwirft den abgelegten Vorschlag einer KI. */
+export async function DELETE(req: Request, props: Params) {
+  const { id } = await props.params;
+  const { searchParams } = new URL(req.url);
+  const eventDayId = searchParams.get("eventDayId") ?? "";
+  const denied = await checkDay(id, eventDayId);
+  if (denied) return denied;
+  await removeProposal(searchParams.get("proposalId") ?? "", eventDayId);
+  return NextResponse.json({ ok: true });
 }

@@ -23,6 +23,9 @@ export default function AdminPage() {
           <LinkRow href="/admin/https" icon="lock" title="Domain & HTTPS" description="Zertifikat und Erreichbarkeit prüfen" />
         </li>
         <li>
+          <LinkRow href="/admin/ki" icon="send" title="KI-Anbindung" description="Claude, ChatGPT oder lokale KI anbinden" />
+        </li>
+        <li>
           <LinkRow
             href="/admin/branding"
             icon="image"

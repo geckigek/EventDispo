@@ -56,9 +56,12 @@ function ShiftPlanMotif() {
   );
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ weiter?: string | string[] }> }) {
+  const { weiter } = await searchParams;
+  // Nur zur eigenen Zustimmungsseite, sonst ließe sich die Anmeldung für fremde Ziele missbrauchen.
+  const next = typeof weiter === "string" && weiter.startsWith("/oauth/authorize?") ? weiter : "/dashboard";
   const session = await getAppSession();
-  if (session.user) redirect("/dashboard");
+  if (session.user) redirect(next);
 
   const { menuLogoPath } = await getSiteBranding();
 
@@ -82,7 +85,7 @@ export default async function LoginPage() {
             <p className="text-lg font-semibold tracking-tight lg:hidden">EventDispo</p>
           )}
           <h1 className="mt-8 text-3xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Anmelden</h1>
-          <LoginForm />
+          <LoginForm next={next} />
           {process.env.NODE_ENV === "development" && (
             <p className="mt-8 text-xs text-slate-500 dark:text-slate-400">
               Nur in der Entwicklung sichtbar: admin@example.com / admin123

@@ -8,7 +8,7 @@ const labelClass = "block text-sm font-medium text-slate-700 dark:text-slate-300
 const inputClass =
   "mt-1.5 h-12 w-full border border-slate-400 bg-white px-3 text-base text-slate-900 outline-none focus:border-brand-blue focus:ring-1 focus:ring-brand-blue dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100";
 
-export function LoginForm() {
+export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +32,7 @@ export function LoginForm() {
         setError(data.error ?? "Anmeldung fehlgeschlagen");
         return;
       }
-      router.push("/dashboard");
+      router.push(next);
       router.refresh();
     } catch {
       setError("Server nicht erreichbar. Bitte versuche es erneut.");

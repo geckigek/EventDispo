@@ -16,12 +16,13 @@ const ADMIN_ITEMS: NavItem[] = [
   { href: "/admin/permissions", label: "Rollen & Rechte", icon: "shield" },
   { href: "/admin/smtp", label: "E-Mail (SMTP)", icon: "mail" },
   { href: "/admin/https", label: "Domain & HTTPS", icon: "lock" },
+  { href: "/admin/ki", label: "KI-Anbindung", icon: "send" },
   { href: "/admin/branding", label: "Branding", icon: "image" },
 ];
 
-/** Seiten ohne Seitenleiste: Start, „Passwort vergessen“ und öffentliche Links aus E-Mails. */
+/** Seiten ohne Seitenleiste: Start, „Passwort vergessen“, Zustimmung für KI-Programme und öffentliche Links aus E-Mails. */
 function isPublicPath(p: string) {
-  return p === "/" || p.startsWith("/a/") || p.startsWith("/p/") || p.startsWith("/passwort-");
+  return p === "/" || p.startsWith("/a/") || p.startsWith("/p/") || p.startsWith("/passwort-") || p.startsWith("/oauth/");
 }
 
 const mainDarkText =

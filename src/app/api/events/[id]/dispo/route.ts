@@ -4,6 +4,7 @@ import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canReadEvent, getWritableEvent } from "@/lib/event-access";
+import { loadProposal } from "@/lib/plan-proposal";
 import { loadPlanningInfo } from "@/lib/planning-info";
 
 type Params = { params: Promise<{ id: string }> };
@@ -115,5 +116,8 @@ export async function GET(req: Request, props: Params) {
   const taskNames = day.areas.flatMap((a) => a.tasks.map((t) => ({ id: t.id, name: t.name })));
   const planning = canWrite ? await loadPlanningInfo(eventDayId, taskNames) : null;
 
-  return NextResponse.json({ day, roster, declinedBySlot, unsentByVolunteer, planning });
+  const found = canWrite ? await loadProposal(eventDayId) : null;
+  const proposal = found && { id: found.id, source: found.source, note: found.note, count: found.count };
+
+  return NextResponse.json({ day, roster, declinedBySlot, unsentByVolunteer, planning, proposal });
 }

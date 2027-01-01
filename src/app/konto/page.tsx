@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
+import { isAdminOrPlanner } from "@/lib/event-access";
+import { isMcpEnabled, listAccesses, mcpUrl } from "@/lib/mcp-access";
+import { AiAccessPanel } from "./AiAccessPanel";
 import KontoClient from "./KontoClient";
 
 export default async function KontoPage() {
@@ -18,5 +21,11 @@ export default async function KontoPage() {
     redirect("/login");
   }
 
-  return <KontoClient initialUser={user} />;
+  const showAi = isAdminOrPlanner(session.user) && (await isMcpEnabled());
+  return (
+    <>
+      <KontoClient initialUser={user} />
+      {showAi && <AiAccessPanel url={mcpUrl()} rows={await listAccesses(user.id)} />}
+    </>
+  );
 }

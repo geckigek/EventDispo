@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/Modal";
 import { inputClass, mutedText } from "@/components/structure/styles";
+import type { ProposalInfo } from "@/lib/plan-proposal";
 import type { PlanSuggestion, SuggestedShift } from "@/lib/plan-suggest";
 import { shiftDisplayLabel, shiftTimeRange } from "@/lib/shift-display";
 import { shiftTimesOverlap } from "@/lib/shift-time-overlap";
@@ -24,16 +25,19 @@ export function PlanSuggestionDialog({
   eventId,
   eventDayId,
   areaId,
+  fromProposal = false,
   onClose,
   onSaved,
 }: {
   eventId: string;
   eventDayId: string;
   areaId: string | null;
+  /** Den abgelegten Vorschlag einer KI prüfen, statt einen zu berechnen */
+  fromProposal?: boolean;
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const [plan, setPlan] = useState<PlanSuggestion | null>(null);
+  const [plan, setPlan] = useState<(PlanSuggestion & { proposal?: ProposalInfo }) | null>(null);
   /** Gewählte Person je Platz; leer = Platz bleibt frei */
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -42,7 +46,11 @@ export function PlanSuggestionDialog({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const query = new URLSearchParams({ eventDayId, ...(areaId ? { areaId } : {}) });
+      const query = new URLSearchParams({
+        eventDayId,
+        ...(areaId ? { areaId } : {}),
+        ...(fromProposal ? { proposal: "1" } : {}),
+      });
       const r = await fetch(`/api/events/${eventId}/plan-suggestion?${query}`).catch(() => null);
       const data = await r?.json().catch(() => null);
       if (cancelled) return;
@@ -57,12 +65,16 @@ export function PlanSuggestionDialog({
     return () => {
       cancelled = true;
     };
-  }, [eventId, eventDayId, areaId]);
+  }, [eventId, eventDayId, areaId, fromProposal]);
 
   const assignments = Object.entries(chosen).flatMap(([slotId, volunteerId]) =>
     volunteerId ? [{ slotId, volunteerId }] : [],
   );
   const total = Object.keys(chosen).length;
+  const proposal = plan?.proposal;
+  const outdated = proposal
+    ? proposal.count - plan.shifts.flatMap((s) => s.slots).filter((slot) => slot.volunteerId).length
+    : 0;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -71,7 +83,7 @@ export function PlanSuggestionDialog({
     const r = await fetch(`/api/events/${eventId}/plan-suggestion`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ eventDayId, assignments }),
+      body: JSON.stringify({ eventDayId, assignments, proposalId: proposal?.id }),
     }).catch(() => null);
     const data = await r?.json().catch(() => null);
     if (!r?.ok) {
@@ -103,13 +115,27 @@ export function PlanSuggestionDialog({
   }
 
   return (
-    <Modal title="Plan vorschlagen" onClose={onClose} wide>
+    <Modal title={fromProposal ? "Vorschlag der KI prüfen" : "Plan vorschlagen"} onClose={onClose} wide>
       {!plan && !error && <p className={mutedText}>Vorschlag wird erstellt…</p>}
       {plan && total === 0 && (
         <p>
           Hier gibt es keine freien Plätze zu verteilen. Plätze mit offener Anfrage und der allgemeine Auf- und Abbau
           sind ausgenommen.
         </p>
+      )}
+      {proposal && (
+        <div className="space-y-2 bg-slate-100 px-4 py-3 dark:bg-slate-700">
+          <p className="break-words">
+            Abgelegt von <strong>{proposal.source}</strong>
+            {proposal.note && <>: „{proposal.note}“</>}
+          </p>
+          {outdated > 0 && (
+            <p className="text-amber-800 dark:text-amber-300">
+              {outdated === 1 ? "1 Einteilung passt" : `${outdated} Einteilungen passen`} nicht mehr zum aktuellen Plan
+              und {outdated === 1 ? "fehlt" : "fehlen"} hier.
+            </p>
+          )}
+        </div>
       )}
       <form onSubmit={save} className="space-y-4">
         {plan && total > 0 && (
@@ -143,7 +169,7 @@ export function PlanSuggestionDialog({
                             >
                               <option value="">Platz frei lassen</option>
                               {shift.candidates.map((c) => {
-                                const taken = isTaken(c.id, slot.id, shift);
+                                const taken = c.busy || isTaken(c.id, slot.id, shift);
                                 // Die Hinweise zur gewählten Person stehen unter dem Feld.
                                 const notes = taken
                                   ? ["zu dieser Zeit verplant"]
@@ -179,7 +205,7 @@ export function PlanSuggestionDialog({
                                 )}
                               </p>
                             )}
-                            {!slot.volunteerId && !id && (
+                            {!slot.volunteerId && !id && !proposal && (
                               <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{gapText(shift)}</p>
                             )}
                           </div>

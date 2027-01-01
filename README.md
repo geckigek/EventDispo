@@ -8,6 +8,7 @@ Personaldisposition und Schichtplanung für Vereinsveranstaltungen: Schichten pl
 
 - **Schichtplan** mit Tagen, Bereichen, Stationen und Schichten, auch als PDF
 - **Plan vorschlagen:** passende Personen für freie Plätze nach Alter, Wünschen und Erfahrung, übernommen wird erst nach deiner Prüfung
+- **KI-Anbindung** über MCP für Claude, ChatGPT oder lokale KI: lesen und vorschlagen, freigeben tust du
 - **Anfragen per E-Mail:** Helfer sagen über einen Link zu oder ab und brauchen dafür kein Konto
 - **Selbstanmeldung** für Helfer mit Konto, mit Freigabe durch die Planung
 - **Helfer-Pool** für alle Veranstaltungen, mit Import aus Excel
@@ -54,6 +55,7 @@ Nach etwa einer Minute ist EventDispo unter deiner Domain erreichbar.
 | [HTTPS und Reverse Proxy](docs/https.md) | Let's Encrypt, eigener Proxy, Betrieb ohne Internetzugang |
 | [Betrieb](docs/betrieb.md) | Aktualisieren, sichern, wiederherstellen, umziehen, Passwort zurücksetzen |
 | [Fehlerbehebung](docs/fehlerbehebung.md) | Häufige Probleme und ihre Lösung |
+| [KI-Anbindung](docs/ki-anbindung.md) | Claude, ChatGPT oder eine lokale KI verbinden |
 | [Entwicklung](docs/entwicklung.md) | Lokale Umgebung und Veröffentlichung neuer Versionen |
 
 ## Hilfe und Fehler melden
