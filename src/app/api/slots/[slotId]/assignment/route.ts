@@ -13,9 +13,10 @@ const patchSchema = z.object({
   note: z.string().max(500).nullable().optional(),
 });
 
-type Params = { params: { slotId: string } };
+type Params = { params: Promise<{ slotId: string }> };
 
-export async function PATCH(req: Request, { params }: Params) {
+export async function PATCH(req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });

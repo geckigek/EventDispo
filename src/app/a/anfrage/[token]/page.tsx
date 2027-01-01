@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, use } from "react";
 import type { SlotDetails } from "@/lib/slot-context";
 
 type Decision = "accept" | "decline";
@@ -14,7 +14,8 @@ const STATUS_LABEL: Record<string, { text: string; className: string }> = {
   SUPERSEDED: { text: "Nicht mehr verfügbar", className: "text-slate-600 dark:text-slate-400" },
 };
 
-export default function ShiftRequestPage({ searchParams }: { searchParams: { antwort?: string } }) {
+export default function ShiftRequestPage(props: { searchParams: Promise<{ antwort?: string }> }) {
+  const searchParams = use(props.searchParams);
   const token = useParams().token as string;
   const [data, setData] = useState<RequestData | null>(null);
   const [choices, setChoices] = useState<Record<string, Decision>>({});

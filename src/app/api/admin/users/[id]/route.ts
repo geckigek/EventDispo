@@ -11,9 +11,10 @@ const patchSchema = z.object({
   role: z.nativeEnum(SystemRole),
 });
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
-export async function PATCH(req: Request, { params }: Params) {
+export async function PATCH(req: Request, props: Params) {
+  const params = await props.params;
   const adminId = await getAdminUserId();
   if (!adminId) {
     return NextResponse.json({ error: "Nur für Administratoren." }, { status: 403 });

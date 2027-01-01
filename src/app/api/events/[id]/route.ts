@@ -38,9 +38,10 @@ const patchDaysSchema = z.object({
   days: z.array(patchDaySchema),
 });
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(_req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
@@ -61,7 +62,8 @@ export async function GET(_req: Request, { params }: Params) {
   return NextResponse.json({ event: full });
 }
 
-export async function PATCH(req: Request, { params }: Params) {
+export async function PATCH(req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
@@ -178,7 +180,8 @@ export async function PATCH(req: Request, { params }: Params) {
   return NextResponse.json({ event });
 }
 
-export async function DELETE(_req: Request, { params }: Params) {
+export async function DELETE(_req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });

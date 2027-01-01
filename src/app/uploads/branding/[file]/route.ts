@@ -16,7 +16,8 @@ const TYPES: Record<string, string> = {
  * `next start` liefert aus public/ nur Dateien aus, die beim Start schon vorhanden waren.
  * Diese Route liefert danach hochgeladene Logos ohne Neustart aus.
  */
-export async function GET(_req: Request, { params }: { params: { file: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ file: string }> }) {
+  const params = await props.params;
   const match = /^[0-9a-f]{24}\.(png|jpg|webp|svg|ico)$/.exec(params.file);
   if (!match) return new Response(null, { status: 404 });
 

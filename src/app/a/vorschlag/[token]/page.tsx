@@ -1,12 +1,13 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, use } from "react";
 import type { SlotDetails } from "@/lib/slot-context";
 
 type Option = { shiftSlotId: string; slot: SlotDetails; stillAvailable: boolean };
 
-export default function OfferChoicePage({ searchParams }: { searchParams: { antwort?: string } }) {
+export default function OfferChoicePage(props: { searchParams: Promise<{ antwort?: string }> }) {
+  const searchParams = use(props.searchParams);
   /** Aus der E-Mail über „Leider nein“ gekommen: Absage als Hauptaktion anbieten. */
   const prefersDecline = searchParams.antwort === "nein";
   const params = useParams();

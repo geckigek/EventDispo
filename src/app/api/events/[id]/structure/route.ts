@@ -7,7 +7,7 @@ import { getWritableEvent } from "@/lib/event-access";
 import { loadEventStructure, saveEventStructure } from "@/lib/event-structure";
 import { areasSchema } from "@/lib/structure";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 const putSchema = z.object({
   days: z
@@ -26,13 +26,15 @@ async function authorize(eventId: string) {
   return { event };
 }
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(_req: Request, props: Params) {
+  const params = await props.params;
   const auth = await authorize(params.id);
   if (auth.error) return auth.error;
   return NextResponse.json({ days: await loadEventStructure(params.id) });
 }
 
-export async function PUT(req: Request, { params }: Params) {
+export async function PUT(req: Request, props: Params) {
+  const params = await props.params;
   const auth = await authorize(params.id);
   if (auth.error) return auth.error;
 

@@ -15,7 +15,8 @@ const schema = z.object({
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Hängt einen Aufbautag vorne oder einen Abbautag hinten an und verlängert die Veranstaltung entsprechend. */
-export async function POST(req: Request, { params }: { params: { id: string } }) {
+export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });

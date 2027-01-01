@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import PublicSchichtplanClient from "./PublicSchichtplanClient";
 
-export async function generateMetadata({ params }: { params: { token: string } }) {
+export async function generateMetadata(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const ev = await prisma.event.findFirst({
     where: { scheduleShareToken: params.token, schedulePublishedAt: { not: null } },
     select: { name: true },
@@ -11,7 +12,8 @@ export async function generateMetadata({ params }: { params: { token: string } }
   return { title: ev ? `Schichtplan · ${ev.name} · EventDispo` : "Schichtplan · EventDispo" };
 }
 
-export default async function PublicSchichtplanPage({ params }: { params: { token: string } }) {
+export default async function PublicSchichtplanPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const ok = await prisma.event.findFirst({
     where: { scheduleShareToken: params.token, schedulePublishedAt: { not: null } },
     select: { id: true },

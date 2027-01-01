@@ -7,9 +7,10 @@ import { mailPlannerDeclined } from "@/lib/shift-mails";
 import { loadSlotWithEvent, slotDetails } from "@/lib/slot-context";
 import { notifyOpenOfferBundles } from "@/lib/notify-open-bundles";
 
-type Params = { params: { token: string } };
+type Params = { params: Promise<{ token: string }> };
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(_req: Request, props: Params) {
+  const params = await props.params;
   const invite = await prisma.slotCompetingInvite.findUnique({
     where: { token: params.token },
     include: {
@@ -51,7 +52,8 @@ export async function GET(_req: Request, { params }: Params) {
 
 const postSchema = z.object({ decision: z.enum(["accept", "decline"]) });
 
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   const parsed = postSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Ungültige Anfrage" }, { status: 400 });

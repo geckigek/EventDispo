@@ -2,7 +2,8 @@ import { loadGeneralSignupOverviewForEvent } from "@/lib/general-signup-roster";
 import { loadEventSubpageContext } from "@/lib/event-subpage-data";
 import EventSchichtplanClient from "./EventSchichtplanClient";
 
-export default async function EventSchichtplanPage({ params }: { params: { id: string } }) {
+export default async function EventSchichtplanPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await loadEventSubpageContext(params.id);
   const generalSignupBlocks = await loadGeneralSignupOverviewForEvent(params.id);
 

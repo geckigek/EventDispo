@@ -6,10 +6,11 @@ import { linkUserToVolunteer } from "@/lib/volunteer-link";
 
 const putSchema = z.object({ volunteerId: z.string().min(1).nullable() });
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 /** Verknüpfung von Hand setzen oder (volunteerId: null) lösen. */
-export async function PUT(req: Request, { params }: Params) {
+export async function PUT(req: Request, props: Params) {
+  const params = await props.params;
   const adminId = await getAdminUserId();
   if (!adminId) {
     return NextResponse.json({ error: "Nur für Administratoren." }, { status: 403 });

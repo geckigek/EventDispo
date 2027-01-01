@@ -26,9 +26,10 @@ const bodySchema = z.object({
     .optional(),
 });
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });

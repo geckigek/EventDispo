@@ -11,7 +11,7 @@ import { shiftTimesOverlap } from "@/lib/shift-time-overlap";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
 import { volunteerHasTimeOverlapOnEventDay } from "@/lib/volunteer-shift-overlap";
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 const slotInclude = {
   shift: { include: { task: { include: { area: { include: { eventDay: true } } } } } },
@@ -26,7 +26,8 @@ function fail(error: string, status: number) {
 const postSchema = z.object({ shiftSlotIds: z.array(z.string().min(1)).min(1).max(50) });
 
 /** Helfer fragen eine oder mehrere freie Schichten an. Entweder werden alle reserviert oder keine. */
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) return fail("Nicht angemeldet", 401);
   if (session.user.role !== SystemRole.HELPER) return fail("Nur für Helfer-Accounts", 403);
@@ -118,7 +119,8 @@ const patchSchema = z.object({
 });
 
 /** Planung sagt Anfragen zu oder ab. Jede Person bekommt eine gemeinsame Mail für alle Schichten. */
-export async function PATCH(req: Request, { params }: Params) {
+export async function PATCH(req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) return fail("Nicht angemeldet", 401);
   const event = await getWritableEvent(session.user, params.id);

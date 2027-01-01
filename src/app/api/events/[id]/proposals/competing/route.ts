@@ -17,13 +17,14 @@ const bodySchema = z.object({
   expiresInDays: z.number().int().min(1).max(30).optional(),
 });
 
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 function newToken(): string {
   return randomBytes(24).toString("hex");
 }
 
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });

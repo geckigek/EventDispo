@@ -17,7 +17,7 @@ const configurableRoleSchema = z.enum(
   CONFIGURABLE_ROLES as unknown as [ConfigurableRole, ...ConfigurableRole[]],
 );
 
-const matrixSchema = z.record(configurableRoleSchema, z.array(z.nativeEnum(AppPermission)));
+const matrixSchema = z.partialRecord(configurableRoleSchema, z.array(z.nativeEnum(AppPermission)));
 
 export async function GET() {
   const adminId = await getAdminUserId();

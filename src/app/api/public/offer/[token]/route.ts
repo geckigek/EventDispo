@@ -6,9 +6,10 @@ import { sendShiftConfirmation } from "@/lib/shift-confirmation";
 import { mailPlannerDeclined } from "@/lib/shift-mails";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
 
-type Params = { params: { token: string } };
+type Params = { params: Promise<{ token: string }> };
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(_req: Request, props: Params) {
+  const params = await props.params;
   const bundle = await prisma.offerBundle.findUnique({
     where: { token: params.token },
     include: {
@@ -71,7 +72,8 @@ const postSchema = z.union([
   z.object({ shiftSlotId: z.string().min(1) }),
 ]);
 
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   const json = await req.json().catch(() => null);
   const parsed = postSchema.safeParse(json);
   if (!parsed.success) {

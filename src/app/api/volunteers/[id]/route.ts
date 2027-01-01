@@ -16,9 +16,10 @@ const patchSchema = z
     message: "Mindestens ein Feld zum Aktualisieren erforderlich",
   });
 
-type RouteCtx = { params: { id: string } };
+type RouteCtx = { params: Promise<{ id: string }> };
 
-export async function PATCH(req: Request, { params }: RouteCtx) {
+export async function PATCH(req: Request, props: RouteCtx) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });

@@ -3,7 +3,8 @@ import { requireEventPlanner } from "@/lib/event-subpage-data";
 import { roleHasPermission } from "@/lib/permissions";
 import EventSettingsClient from "./EventSettingsClient";
 
-export default async function EventSettingsPage({ params }: { params: { id: string } }) {
+export default async function EventSettingsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await requireEventPlanner(params.id);
 
   const canSaveTemplate = await roleHasPermission(ctx.role, AppPermission.EVENTS_CREATE);

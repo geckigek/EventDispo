@@ -4,11 +4,12 @@ import { EventSubNav } from "./EventSubNav";
 
 export default async function EventSectionLayout({
   children,
-  params,
+  params: paramsPromise,
 }: {
   children: React.ReactNode;
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const params = await paramsPromise;
   const { eventName, canPlan } = await loadEventNavContext(params.id);
 
   return (

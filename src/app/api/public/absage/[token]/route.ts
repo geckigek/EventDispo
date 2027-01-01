@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { cancelShiftByToken, loadCancelLink } from "@/lib/shift-confirmation";
 
-type Params = { params: { token: string } };
+type Params = { params: Promise<{ token: string }> };
 
 /** Nur Anzeige: Mailprogramme rufen Links teils automatisch auf, abgesagt wird erst per POST. */
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(_req: Request, props: Params) {
+  const params = await props.params;
   const loaded = await loadCancelLink(params.token);
   if (!loaded) {
     return NextResponse.json({ error: "Link ungültig" }, { status: 404 });
@@ -13,7 +14,8 @@ export async function GET(_req: Request, { params }: Params) {
   return NextResponse.json({ state, volunteerName, eventName, slot, hint });
 }
 
-export async function POST(_req: Request, { params }: Params) {
+export async function POST(_req: Request, props: Params) {
+  const params = await props.params;
   try {
     const state = await cancelShiftByToken(params.token);
     if (!state) {

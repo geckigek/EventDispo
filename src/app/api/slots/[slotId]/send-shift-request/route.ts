@@ -14,9 +14,10 @@ function newToken(): string {
   return randomBytes(24).toString("hex");
 }
 
-type Params = { params: { slotId: string } };
+type Params = { params: Promise<{ slotId: string }> };
 
-export async function POST(_req: Request, { params }: Params) {
+export async function POST(_req: Request, props: Params) {
+  const params = await props.params;
   const session = await getAppSession();
   if (!session.user) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });

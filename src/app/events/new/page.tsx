@@ -4,7 +4,8 @@ import { listEventTemplates } from "@/lib/event-templates";
 import { prisma } from "@/lib/prisma";
 import { NewEventForm } from "./NewEventForm";
 
-export default async function NewEventPage({ searchParams }: { searchParams: { vorlage?: string } }) {
+export default async function NewEventPage(props: { searchParams: Promise<{ vorlage?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requireEventCreatorPage();
   const [templates, events] = await Promise.all([
     listEventTemplates(),

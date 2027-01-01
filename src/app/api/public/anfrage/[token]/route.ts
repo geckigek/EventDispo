@@ -7,7 +7,7 @@ import { sendShiftConfirmation } from "@/lib/shift-confirmation";
 import { mailPlannerDeclined } from "@/lib/shift-mails";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
 
-type Params = { params: { token: string } };
+type Params = { params: Promise<{ token: string }> };
 
 async function loadBatch(batchToken: string) {
   const invites = await prisma.slotCompetingInvite.findMany({
@@ -26,7 +26,8 @@ async function loadBatch(batchToken: string) {
   return invites.sort((a, b) => compareSlotsByTime(a.shiftSlot, b.shiftSlot));
 }
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(_req: Request, props: Params) {
+  const params = await props.params;
   const invites = await loadBatch(params.token);
   if (invites.length === 0) {
     return NextResponse.json({ error: "Link ungültig" }, { status: 404 });
@@ -48,7 +49,8 @@ const postSchema = z.object({
 });
 
 /** Jede Schicht wird einzeln gespeichert: Ist ein Platz schon weg, gelten die übrigen Antworten trotzdem. */
-export async function POST(req: Request, { params }: Params) {
+export async function POST(req: Request, props: Params) {
+  const params = await props.params;
   const parsed = postSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ error: "Ungültige Anfrage" }, { status: 400 });

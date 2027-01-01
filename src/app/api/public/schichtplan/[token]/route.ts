@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-type Params = { params: { token: string } };
+type Params = { params: Promise<{ token: string }> };
 
 const dayInclude = {
   areas: {
@@ -31,7 +31,8 @@ const dayInclude = {
   },
 } as const;
 
-export async function GET(req: Request, { params }: Params) {
+export async function GET(req: Request, props: Params) {
+  const params = await props.params;
   const token = params.token?.trim();
   if (!token) {
     return NextResponse.json({ error: "Ungültiger Link" }, { status: 404 });
