@@ -74,7 +74,39 @@ export function mailPlannerAvailable(eventId: string, volunteerName: string, tim
   );
 }
 
-export function mailPlannerDeclined(eventId: string, volunteerName: string, shifts: SlotDetails[]) {
+/** Was nach einer Absage mit dem Platz passiert ist. none: niemand passt */
+export type Replacement = { slot: SlotDetails } & (
+  | { state: "asked" | "entered" | "failed"; person: string }
+  | { state: "none" }
+);
+
+function replacementText(r: Replacement): string {
+  if (r.state === "none") return "Es wurde keine passende Person gefunden, der Platz ist frei.";
+  const person = `<strong>${escapeHtml(r.person)}</strong>`;
+  if (r.state === "asked") return `${person} wurde automatisch angefragt.`;
+  return r.state === "failed"
+    ? `${person} ist vorgemerkt, die Anfrage konnte aber nicht verschickt werden.`
+    : `${person} ist vorgemerkt, aber noch nicht angefragt.`;
+}
+
+function replacementList(replacements: Replacement[]): string {
+  if (replacements.length === 0) return "";
+  const items = replacements.map(
+    (r) =>
+      `<li>${escapeHtml(`${r.slot.area}, ${r.slot.date}, ${r.slot.time}`)}:<br/>${replacementText(r)}</li>`,
+  );
+  const open = replacements.some((r) => r.state === "entered" || r.state === "failed");
+  return `<p><strong>Ersatz</strong></p><ul>${items.join("")}</ul>${
+    open ? "<p>Passt der Vorschlag, verschicke die Anfrage im Schichtplan. Sonst wähle dort jemand anderen.</p>" : ""
+  }`;
+}
+
+export function mailPlannerDeclined(
+  eventId: string,
+  volunteerName: string,
+  shifts: SlotDetails[],
+  replacements: Replacement[] = [],
+) {
   const many = shifts.length > 1;
   return mailPlanner(
     eventId,
@@ -86,7 +118,7 @@ export function mailPlannerDeclined(eventId: string, volunteerName: string, shif
       }:`,
       button: "Schichtplan öffnen",
     }),
-    emailShiftList(shifts),
+    emailShiftList(shifts) + replacementList(replacements),
   );
 }
 

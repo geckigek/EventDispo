@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useCallback, useState } from "react";
-import { DayDispositionKind } from "@prisma/client";
+import { DayDispositionKind, type ReplacementMode } from "@prisma/client";
 import type { DayRow, EventPayload } from "../types";
 import { AddDayForm } from "./AddDayForm";
 import { EventStructure } from "./EventStructure";
+import { ReplacementSettings } from "./ReplacementSettings";
 
 const KIND_OPTIONS: { value: DayDispositionKind; label: string }[] = [
   { value: "NO_DISPO", label: "Keine Dispo (Feiertag)" },
@@ -19,20 +20,25 @@ const KIND_OPTIONS: { value: DayDispositionKind; label: string }[] = [
   { value: "CUSTOM", label: "Individuell (Hinweis nutzen)" },
 ];
 
-type TabId = "tage" | "struktur";
+type TabId = "tage" | "struktur" | "absagen";
 
 export default function EventSettingsClient({
   event,
   canWrite,
   canSaveTemplate,
+  replacementMode,
+  smtpReady,
 }: {
   event: EventPayload;
   canWrite: boolean;
   canSaveTemplate: boolean;
+  replacementMode: ReplacementMode;
+  smtpReady: boolean;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<TabId>("tage");
   const [days, setDays] = useState(event.days);
+  const [savedReplacement, setSavedReplacement] = useState(replacementMode);
   const [msg, setMsg] = useState<string | null>(null);
   const [structureDirty, setStructureDirty] = useState(false);
 
@@ -100,6 +106,7 @@ export default function EventSettingsClient({
   const tabs: { id: TabId; label: string }[] = [
     { id: "tage", label: "Tage & Modi" },
     { id: "struktur", label: "Struktur" },
+    { id: "absagen", label: "Absagen" },
   ];
 
   return (
@@ -107,7 +114,7 @@ export default function EventSettingsClient({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Einstellungen</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Tage und Struktur (Bereiche, Stationen, Schichten) dieser Veranstaltung.
+          Tage, Struktur (Bereiche, Stationen, Schichten) und Umgang mit Absagen bei dieser Veranstaltung.
         </p>
       </div>
 
@@ -258,6 +265,16 @@ export default function EventSettingsClient({
           eventName={event.name}
           canSaveTemplate={canSaveTemplate}
           onDirtyChange={setStructureDirty}
+        />
+      )}
+
+      {tab === "absagen" && (
+        <ReplacementSettings
+          eventId={event.id}
+          saved={savedReplacement}
+          onSaved={setSavedReplacement}
+          smtpReady={smtpReady}
+          canWrite={canWrite}
         />
       )}
     </div>

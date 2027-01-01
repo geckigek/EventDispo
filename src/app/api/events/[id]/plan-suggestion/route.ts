@@ -37,12 +37,12 @@ export async function GET(req: Request, props: Params) {
   const denied = await checkDay(id, eventDayId);
   if (denied) return denied;
   if (!searchParams.has("proposal")) {
-    return NextResponse.json(await suggestPlan(id, eventDayId, searchParams.get("areaId")));
+    return NextResponse.json(await suggestPlan(id, eventDayId, { areaId: searchParams.get("areaId") }));
   }
   const proposal = await loadProposal(eventDayId);
   if (!proposal) return NextResponse.json({ error: "Diesen Vorschlag gibt es nicht mehr." }, { status: 404 });
   const { choices, ...info } = proposal;
-  return NextResponse.json({ ...(await suggestPlan(id, eventDayId, null, choices)), proposal: info });
+  return NextResponse.json({ ...(await suggestPlan(id, eventDayId, {}, choices)), proposal: info });
 }
 
 /** Übernimmt die von der Planung freigegebenen Einteilungen, ohne E-Mails zu verschicken. */
@@ -54,7 +54,7 @@ export async function POST(req: Request, props: Params) {
   const denied = await checkDay(id, eventDayId);
   if (denied) return denied;
 
-  const saved = await applyPlan(id, eventDayId, assignments);
+  const { length: saved } = await applyPlan(id, eventDayId, assignments);
   if (proposalId) await removeProposal(proposalId, eventDayId);
   return NextResponse.json({ saved, skipped: assignments.length - saved });
 }

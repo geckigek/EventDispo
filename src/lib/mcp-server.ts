@@ -201,7 +201,7 @@ export function createEventDispoServer(caller: McpCaller): McpServer {
     },
     ({ event_day_id, shift_id, name }) =>
       runForDay("Personen gesucht", findOpenDay(event_day_id), async (day) => {
-        const plan = await suggestPlan(day.eventId, day.id, null, []);
+        const plan = await suggestPlan(day.eventId, day.id, {}, []);
         const shift = plan.shifts.find((s) => s.id === shift_id);
         if (!shift) throw new ToolError("Diese Schicht hat keine freien Plätze, oder es gibt sie an diesem Tag nicht.");
         const words = (name ?? "").toLowerCase().split(/\s+/).filter(Boolean);
@@ -237,7 +237,7 @@ export function createEventDispoServer(caller: McpCaller): McpServer {
     },
     ({ event_day_id }) =>
       runForDay("Plan berechnet", findOpenDay(event_day_id), async (day) => {
-        const plan = await suggestPlan(day.eventId, day.id, null);
+        const plan = await suggestPlan(day.eventId, day.id);
         return {
           shifts: plan.shifts.map((s) => ({
             shift_id: s.id,

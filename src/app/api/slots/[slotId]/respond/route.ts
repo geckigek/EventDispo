@@ -6,8 +6,8 @@ import { getAppSession } from "@/lib/api-session";
 import { acceptInvite, releaseOwnSlot } from "@/lib/invite-answer";
 import { notifyOpenOfferBundles } from "@/lib/notify-open-bundles";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
-import { mailPlannerDeclined } from "@/lib/shift-mails";
-import { loadSlotWithEvent, slotDetails } from "@/lib/slot-context";
+import { handleDecline } from "@/lib/replacement";
+import { loadSlotWithEvent } from "@/lib/slot-context";
 
 const postSchema = z.object({ decision: z.enum(["accept", "decline"]) });
 
@@ -70,7 +70,7 @@ export async function POST(req: Request, props: Params) {
 
   // Eine noch unbeantwortete eigene Anfrage zurückzuziehen ist keine Absage.
   if (!withdrawing) {
-    await mailPlannerDeclined(eventId, volunteer.fullName, [slotDetails(slot)]);
+    handleDecline(eventId, volunteer.fullName, [slot]);
   }
   return NextResponse.json({ ok: true });
 }

@@ -10,6 +10,7 @@ Personaldisposition und Schichtplanung für Vereinsveranstaltungen: Schichten pl
 - **Plan vorschlagen:** passende Personen für freie Plätze nach Alter, Wünschen und Erfahrung, übernommen wird erst nach deiner Prüfung
 - **KI-Anbindung** über MCP für Claude, ChatGPT oder lokale KI: lesen und vorschlagen, freigeben tust du
 - **Anfragen per E-Mail:** Helfer sagen über einen Link zu oder ab und brauchen dafür kein Konto
+- **Nachrücken nach einer Absage:** auf Wunsch wird die nächste passende Person vorgemerkt oder gleich angefragt
 - **Selbstanmeldung** für Helfer mit Konto, mit Freigabe durch die Planung
 - **Helfer-Pool** für alle Veranstaltungen, mit Import aus Excel
 - **Stationen und Profile:** Altersgrenzen, Wünsche und bisherige Einsätze helfen beim Einteilen

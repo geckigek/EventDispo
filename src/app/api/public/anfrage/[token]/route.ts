@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { acceptInvite, declineInvite } from "@/lib/invite-answer";
 import { notifyOpenOfferBundles } from "@/lib/notify-open-bundles";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
-import { mailPlannerDeclined } from "@/lib/shift-mails";
+import { handleDecline } from "@/lib/replacement";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
 
 type Params = { params: Promise<{ token: string }> };
@@ -89,10 +89,10 @@ export async function POST(req: Request, props: Params) {
 
   await sendShiftConfirmation(confirmedSlotIds);
   if (declined.length > 0) {
-    await mailPlannerDeclined(
+    handleDecline(
       declined[0].shiftSlot.shift.task.area.eventDay.eventId,
       declined[0].volunteer.fullName,
-      declined.map((i) => slotDetails(i.shiftSlot)),
+      declined.map((i) => i.shiftSlot),
     );
   }
   for (const id of Array.from(superseded)) {

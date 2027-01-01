@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AppPermission, DayDispositionKind, EventLifecycleStatus } from "@prisma/client";
+import { AppPermission, DayDispositionKind, EventLifecycleStatus, ReplacementMode } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canReadEvent, getWritableEvent } from "@/lib/event-access";
@@ -17,13 +17,15 @@ const patchSchema = z
     lifecycleStatus: z.nativeEnum(EventLifecycleStatus).optional(),
     /** Angezeigter Status; Pflicht beim Zurücksetzen, damit eine veraltete Seite nichts zurückdreht. */
     lifecycleStatusFrom: z.nativeEnum(EventLifecycleStatus).optional(),
+    replacementMode: z.nativeEnum(ReplacementMode).optional(),
   })
   .refine(
     (d) =>
       d.name !== undefined ||
       d.description !== undefined ||
       d.schedulePublishedAt !== undefined ||
-      d.lifecycleStatus !== undefined,
+      d.lifecycleStatus !== undefined ||
+      d.replacementMode !== undefined,
     { message: "Keine Änderungen" },
   );
 
@@ -179,6 +181,7 @@ export async function PATCH(req: Request, props: Params) {
             ? new Date(parsed.data.schedulePublishedAt)
             : null,
       lifecycleStatus: parsed.data.lifecycleStatus,
+      replacementMode: parsed.data.replacementMode,
       ...(scheduleShareToken !== undefined ? { scheduleShareToken } : {}),
     },
     include: { days: { orderBy: { date: "asc" } } },

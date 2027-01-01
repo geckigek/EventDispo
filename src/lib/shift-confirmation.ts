@@ -13,7 +13,7 @@ import {
 import { releaseOwnSlot } from "@/lib/invite-answer";
 import { sendMail } from "@/lib/mail";
 import { prisma } from "@/lib/prisma";
-import { mailPlannerDeclined } from "@/lib/shift-mails";
+import { handleDecline } from "@/lib/replacement";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
 
 const assignmentInclude = {
@@ -146,6 +146,6 @@ export async function cancelShiftByToken(token: string): Promise<CancelState | n
   // Doppelklick oder gleichzeitige Umplanung: aktuellen Stand melden.
   if (!cancelled) return (await loadCancelLink(token))?.state ?? null;
 
-  await mailPlannerDeclined(loaded.eventId, loaded.volunteerName, [loaded.slot]);
+  handleDecline(loaded.eventId, loaded.volunteerName, [link.assignment.shiftSlot]);
   return "cancelled";
 }

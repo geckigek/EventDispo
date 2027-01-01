@@ -97,6 +97,30 @@ Im Schichtplan sucht „Plan vorschlagen“ für die freien Plätze des gewählt
 
 Ausgenommen sind Plätze mit offener Anfrage und die Bereiche „Allgemeiner Aufbau“ und „Allgemeiner Abbau“, die für die Selbstanmeldung gedacht sind. Der Vorschlag entsteht auf deinem Server nach festen Regeln, ohne KI und ohne Daten nach außen zu geben.
 
+## Nachrücken nach einer Absage
+
+Sagt jemand eine Schicht ab, kann EventDispo selbst die nächste passende Person suchen. Du stellst das für jede Veranstaltung einzeln unter „Einstellungen“, „Absagen“ ein:
+
+| Einstellung | Was nach einer Absage passiert |
+|---|---|
+| **Aus** (Standard) | Der Platz wird frei, du suchst selbst Ersatz. |
+| **Ersatz vormerken** | Die nächste Person wird eingetragen, aber nicht angefragt. Du prüfst sie im Schichtplan und verschickst die Anfrage oder wählst jemand anderen. |
+| **Ersatz automatisch anfragen** | Die nächste Person wird eingetragen und sofort per E-Mail angefragt, ohne dass du zustimmst. Sagt auch sie ab, ist die nächste dran, bis jemand zusagt oder niemand mehr passt. |
+
+Wer die Veranstaltung angelegt hat, bekommt wie bisher zu jeder Absage eine E-Mail. Darin steht jetzt auch, wer nachrückt oder dass niemand gefunden wurde.
+
+Es gelten die Regeln von [„Plan vorschlagen“](#plan-vorschlagen-lassen), mit zwei Unterschieden: Wer „Bitte nicht“ für die Station angegeben hat, rückt nie nach. Und wer bei dieser Veranstaltung schon einmal abgesagt hat, kommt erst nach allen anderen dran, außer er oder sie hat genau diese Zeit angeboten.
+
+**Kein Ersatz gesucht wird**, wenn
+
+- der Platz noch bei jemand anderem angefragt ist,
+- die Schicht schon begonnen hat oder die Veranstaltung abgeschlossen ist,
+- jemand eine E-Mail mit mehreren Schichten zur Auswahl ablehnt, denn dort war noch kein Platz fest vergeben,
+- der Platz zu „Allgemeiner Aufbau“ oder „Allgemeiner Abbau“ gehört,
+- du selbst jemanden aus dem Plan nimmst.
+
+Antwortet die angefragte Person gar nicht, rückt niemand nach. Der Platz bleibt für sie vorgemerkt, bis du ihn im Schichtplan neu besetzt. Ohne eingerichteten [E-Mail-Versand](#e-mail-versand) wird Ersatz nur vorgemerkt.
+
 ## Mündliche Zusagen eintragen
 
 Wer persönlich oder am Telefon zugesagt hat, braucht keine Anfrage per E-Mail: Klicke im Schichtplan auf den Platz, wähle die Person aus und dann „Zusage eintragen“. Auf Wunsch geht eine Bestätigung mit Absage-Link per E-Mail raus. Das geht auch, wenn die Anfrage schon verschickt ist und die Antwort am Telefon kommt. Die Person muss im Helfer-Pool stehen.

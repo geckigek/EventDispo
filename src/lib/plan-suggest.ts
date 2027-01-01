@@ -35,7 +35,13 @@ export type PlanSuggestion = {
 
 export type PlanChoice = { slotId: string; volunteerId: string };
 
-type Candidate = { id: string; hints: Hint[]; dislikes: boolean; fit: number };
+type PlanScope = {
+  areaId?: string | null;
+  /** Ersatz nach Absagen: nur diese Plätze; askLast kommt erst nach allen anderen dran, „Bitte nicht“ gar nicht. */
+  replace?: { slotIds: Set<string>; askLast: Set<string> };
+};
+
+type Candidate = { id: string; hints: Hint[]; dislikes: boolean; offered: boolean; fit: number };
 
 const RESERVING = { notIn: [AssignmentStatus.DECLINED, AssignmentStatus.SUPERSEDED] };
 const overlaps = (a: Times, b: Times) => shiftTimesOverlap(a.startTime, a.endTime, b.startTime, b.endTime);
@@ -176,6 +182,7 @@ async function loadOpenShifts(eventId: string, eventDayId: string) {
           const served = !!station && !!p?.served[station.id];
           candidates.push({
             id,
+            offered,
             dislikes: !!station && !!p?.dislikes.includes(station.id),
             fit: (offered ? 4 : 0) + (likes ? 2 : 0) + (served ? 1 : 0),
             hints: [
@@ -200,18 +207,23 @@ async function loadOpenShifts(eventId: string, eventDayId: string) {
 export async function suggestPlan(
   eventId: string,
   eventDayId: string,
-  areaId: string | null,
+  { areaId, replace }: PlanScope = {},
   preset?: PlanChoice[],
 ): Promise<PlanSuggestion> {
   const { shifts: all, volunteers, busy, counts } = await loadOpenShifts(eventId, eventDayId);
-  const shifts = areaId ? all.filter((s) => s.areaId === areaId) : all;
+  const shifts = all
+    .filter((s) => !areaId || s.areaId === areaId)
+    .map((s) => (replace ? { ...s, slots: s.slots.filter((slot) => replace.slotIds.has(slot.id)) } : s))
+    .filter((s) => s.slots.length > 0);
   const before = new Map(counts);
   const busyBefore = new Map(busy);
 
   // Bei Gleichstand je Veranstaltung eine andere Reihenfolge, sonst träfe es immer den Anfang des Alphabets.
   const draw = new Map(volunteers.map((v) => [v.id, createHash("sha256").update(eventId + v.id).digest("hex")]));
+  const late = (c: Candidate) => Number(!!replace?.askLast.has(c.id) && !c.offered);
   const compare = (a: Candidate, b: Candidate) =>
     Number(a.dislikes) - Number(b.dislikes) ||
+    late(a) - late(b) ||
     b.fit - a.fit ||
     (counts.get(a.id) ?? 0) - (counts.get(b.id) ?? 0) ||
     (draw.get(a.id)! < draw.get(b.id)! ? -1 : 1);
@@ -227,7 +239,7 @@ export async function suggestPlan(
   }
 
   const open = shifts.map((s) => ({ ...s, picked: [] as string[] }));
-  for (const allowDislikes of [false, true]) {
+  for (const allowDislikes of replace ? [false] : [false, true]) {
     const waiting = open.map((shift) => ({
       shift,
       free: shift.candidates.filter(
@@ -290,9 +302,9 @@ export async function findPlanProblems(eventId: string, eventDayId: string, choi
 
 /**
  * Übernimmt freigegebene Vorschläge als nicht angefragte Einteilungen. Was inzwischen nicht mehr passt,
- * wird ausgelassen. Gibt die Zahl der gespeicherten Einteilungen zurück.
+ * wird ausgelassen. Gibt die gespeicherten Einteilungen zurück.
  */
-export async function applyPlan(eventId: string, eventDayId: string, choices: PlanChoice[]): Promise<number> {
+export async function applyPlan(eventId: string, eventDayId: string, choices: PlanChoice[]): Promise<PlanChoice[]> {
   const { shifts, busy } = await loadOpenShifts(eventId, eventDayId);
 
   return prisma.$transaction(async (tx) => {
@@ -309,7 +321,7 @@ export async function applyPlan(eventId: string, eventDayId: string, choices: Pl
     const taken = new Map(busy);
     for (const a of current) taken.set(a.volunteerId!, [...(taken.get(a.volunteerId!) ?? []), a.shiftSlot.shift]);
 
-    let saved = 0;
+    const saved: PlanChoice[] = [];
     for (const { slotId, volunteerId } of choices) {
       const before = taken.get(volunteerId) ?? [];
       if (checkChoice(shifts, taken, { slotId, volunteerId })) continue;
@@ -320,7 +332,7 @@ export async function applyPlan(eventId: string, eventDayId: string, choices: Pl
         ({ count } = await tx.assignment.createMany({ data: [{ shiftSlotId: slotId, ...draft }], skipDuplicates: true }));
       }
       if (count === 0) taken.set(volunteerId, before);
-      saved += count;
+      else saved.push({ slotId, volunteerId });
     }
     return saved;
   });

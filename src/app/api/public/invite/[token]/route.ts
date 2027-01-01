@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { acceptInvite, declineInvite } from "@/lib/invite-answer";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
-import { mailPlannerDeclined } from "@/lib/shift-mails";
+import { handleDecline } from "@/lib/replacement";
 import { loadSlotWithEvent, slotDetails } from "@/lib/slot-context";
 import { notifyOpenOfferBundles } from "@/lib/notify-open-bundles";
 
@@ -69,7 +69,7 @@ export async function POST(req: Request, props: Params) {
       const invite = await prisma.slotCompetingInvite.findUnique({ where, include: { volunteer: true } });
       const slot = await loadSlotWithEvent(result.shiftSlotId);
       if (invite && slot) {
-        await mailPlannerDeclined(slot.shift.task.area.eventDay.eventId, invite.volunteer.fullName, [slotDetails(slot)]);
+        handleDecline(slot.shift.task.area.eventDay.eventId, invite.volunteer.fullName, [slot]);
       }
       return NextResponse.json({ ok: true });
     }

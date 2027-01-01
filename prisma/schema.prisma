@@ -83,6 +83,15 @@ enum EventLifecycleStatus {
   EVENT_COMPLETED
 }
 
+/// Was nach der Absage einer Schicht passiert, siehe src/lib/replacement.ts
+enum ReplacementMode {
+  OFF
+  /// Ersatz eintragen, die Planung fragt an
+  SUGGEST
+  /// Ersatz eintragen und sofort per E-Mail anfragen
+  ASK
+}
+
 model AppSettings {
   id           String   @id @default("default")
   menuLogoPath String?
@@ -310,6 +319,7 @@ model Event {
   schedulePublishedAt DateTime?
   /// Öffentlicher Schichtplan-Link (nur gültig bei Freigabe); bei Zurücknahme der Freigabe gelöscht
   scheduleShareToken  String?   @unique
+  replacementMode     ReplacementMode @default(OFF)
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 
