@@ -73,13 +73,15 @@ Mit diesen Angaben findest du schneller die passende Person für eine Schicht. S
 2. **Altersgrenze setzen:** Je Station „Ab 16“ oder „Ab 18“, zum Beispiel für den Ausschank.
 3. **Profile pflegen:** Unter *Helfer → Profil* trägst du Altersstufe und Wünsche ein („Gern“ oder „Bitte nicht“). Das Alter kannst du auch für mehrere Personen auf einmal setzen: in der Liste anhaken, dann „Alter setzen“.
 
-Beim Einteilen zeigt die Personensuche im Schichtplan Wünsche und bisherige Einsätze an der Station. Als Einsatz zählt jede zugesagte Schicht an einem vergangenen Tag.
+**Tags für Vorlieben:** Im Profil kannst du frei gewählte Tags vergeben, zum Beispiel „Ofen“, „Teig“, „Bier“ oder „Kasse“. Trag denselben Tag unter *Veranstaltungen → Stationen* bei den passenden Stationen ein. Steht der Tag schon als ganzes Wort im Namen der Station, ist das nicht nötig: „Ofen“ passt von selbst zu „Ofen 2“, aber nicht zu „Ofenkartoffel“. Eine Station kann mehrere Tags haben, ein gemeinsamer reicht. Tags sind für Vorlieben und Fähigkeiten gedacht, Angaben zur Gesundheit gehören nicht hinein.
+
+Beim Einteilen zeigt die Personensuche im Schichtplan passende Tags, Wünsche und bisherige Einsätze an der Station. Als Einsatz zählt jede zugesagte Schicht an einem vergangenen Tag.
 
 **So wirkt die Altersgrenze:** Wer als zu jung eingetragen ist, lässt sich nicht einteilen oder anfragen und kann sich nicht selbst anmelden. Ist das Alter nicht bekannt, fragt EventDispo bei der Planung nach. Bereits eingeteilte Personen bleiben eingeteilt, wenn du eine Grenze nachträglich setzt. Die Altersstufe ändert sich nicht von selbst, passe sie nach einem Geburtstag an.
 
 **Andere Zeiten nach einer Absage:** Wer über den Link in einer E-Mail absagt, kann danach freiwillig angeben, an welchen Tagen und zu welchen Uhrzeiten er oder sie stattdessen Zeit hätte. Du bekommst eine E-Mail, und die Angaben stehen im Schichtplan über dem jeweiligen Tag. Klickst du dort auf einen freien Platz, schlägt EventDispo die Personen vor, deren Zeit zur ganzen Schicht passt. Die Anfrage schickst du wie gewohnt selbst ab.
 
-Altersstufe, Wünsche und Zeiten sehen nur Personen, die planen, nicht die Helfer.
+Altersstufe, Tags, Wünsche und Zeiten sehen nur Personen, die planen, nicht die Helfer.
 
 ## Plan vorschlagen lassen
 
@@ -91,7 +93,7 @@ Im Schichtplan sucht „Plan vorschlagen“ für die freien Plätze des gewählt
 - für die Station zu jung ist oder dessen Alter bei einer Station mit Altersgrenze nicht bekannt ist,
 - für diese Schicht oder Uhrzeit abgesagt hat. Hat die Person danach andere Zeiten angegeben, gelten nur diese.
 
-**Bevorzugt wird** in dieser Reihenfolge, wer die Zeit selbst angeboten hat, gern an der Station ist oder dort schon eingesetzt war. Bei gleicher Eignung kommt zuerst dran, wer bei dieser Veranstaltung weniger Schichten hat. Wer „Bitte nicht“ angegeben hat, wird nur vorgeschlagen, wenn sonst niemand bleibt. Eine Höchstzahl an Schichten gibt es nicht.
+**Bevorzugt wird** in dieser Reihenfolge, wer die Zeit selbst angeboten hat, gern an der Station ist oder einen passenden Tag hat, oder dort schon eingesetzt war. Ein passender Tag zählt so viel wie „Gern“, ein „Bitte nicht“ für die Station geht aber vor. Bei gleicher Eignung kommt zuerst dran, wer bei dieser Veranstaltung weniger Schichten hat. Wer „Bitte nicht“ angegeben hat, wird nur vorgeschlagen, wenn sonst niemand bleibt. Eine Höchstzahl an Schichten gibt es nicht.
 
 Ausgenommen sind Plätze mit offener Anfrage und die Bereiche „Allgemeiner Aufbau“ und „Allgemeiner Abbau“, die für die Selbstanmeldung gedacht sind. Der Vorschlag entsteht auf deinem Server nach festen Regeln, ohne KI und ohne Daten nach außen zu geben.
 

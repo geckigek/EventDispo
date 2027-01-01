@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { AssignmentStatus, CompetingInviteStatus, OfferBundleStatus, SelfSignupStatus } from "@prisma/client";
 import { windowCoversShift } from "@/lib/availability";
 import { GENERAL_SETUP_AREA_NAME, GENERAL_TEARDOWN_AREA_NAME } from "@/lib/general-signup-layout";
-import { personHints, type Hint } from "@/lib/person-hints";
+import { matchingTags, personHints, type Hint } from "@/lib/person-hints";
 import { byName } from "@/lib/person-name";
 import { loadPlanningInfo } from "@/lib/planning-info";
 import { prisma } from "@/lib/prisma";
@@ -149,7 +149,8 @@ async function loadOpenShifts(eventId: string, eventDayId: string) {
           }
           if (station?.minAge && p.age! < station.minAge) continue;
           const offered = windows.has(id);
-          const likes = !!station && !!p?.likes.includes(station.id);
+          const likes =
+            (!!station && !!p?.likes.includes(station.id)) || matchingTags(planning, task.id, id).length > 0;
           const served = !!station && !!p?.served[station.id];
           candidates.push({
             id,
@@ -170,7 +171,7 @@ async function loadOpenShifts(eventId: string, eventDayId: string) {
 
 /**
  * Schlägt für jeden freien Platz eine Person vor, speichert aber nichts.
- * Reihenfolge: passende Zeit, Wunsch, Erfahrung; bei gleicher Eignung, wer bisher weniger Schichten hat.
+ * Reihenfolge: passende Zeit, Wunsch oder passender Tag, Erfahrung; bei gleicher Eignung, wer bisher weniger Schichten hat.
  * „Bitte nicht“ kommt erst zum Zug, wenn sonst niemand bleibt.
  */
 export async function suggestPlan(eventId: string, eventDayId: string, areaId: string | null): Promise<PlanSuggestion> {

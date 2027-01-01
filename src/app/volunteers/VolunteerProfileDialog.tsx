@@ -4,18 +4,21 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/Modal";
+import { TagInput } from "@/components/TagInput";
 import { inputClass, labelClass, mutedText } from "@/components/structure/styles";
 import { AGE_LABELS } from "@/lib/age";
 
 type Wish = "" | "likes" | "dislikes";
 type Profile = {
   age: number | null;
+  tags: string[];
+  knownTags: string[];
   wishes: { stationId: string; likes: boolean }[];
   stations: { id: string; name: string; minAge: number | null }[];
   history: { station: string; count: number; last: string }[];
 };
 
-/** Alter, Stationswünsche und bisherige Einsätze einer Person. */
+/** Alter, Tags, Stationswünsche und bisherige Einsätze einer Person. */
 export function VolunteerProfileDialog({
   volunteer,
   onClose,
@@ -28,6 +31,7 @@ export function VolunteerProfileDialog({
   const url = `/api/volunteers/${volunteer.id}/profile`;
   const [profile, setProfile] = useState<Profile | null>(null);
   const [age, setAge] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [wishes, setWishes] = useState<Record<string, Wish>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +49,7 @@ export function VolunteerProfileDialog({
       const p = data as Profile;
       setProfile(p);
       setAge(p.age === null ? "" : String(p.age));
+      setTags(p.tags);
       setWishes(Object.fromEntries(p.wishes.map((w) => [w.stationId, w.likes ? "likes" : "dislikes"])));
     })();
     return () => {
@@ -61,6 +66,7 @@ export function VolunteerProfileDialog({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         age: age === "" ? null : Number(age),
+        tags,
         wishes: Object.entries(wishes)
           .filter(([, w]) => w !== "")
           .map(([stationId, w]) => ({ stationId, likes: w === "likes" })),
@@ -91,6 +97,13 @@ export function VolunteerProfileDialog({
                 ))}
               </select>
             </div>
+            <section>
+              <h3 className="font-semibold">Tags</h3>
+              <p className={`mb-2 mt-1 ${mutedText}`}>
+                Was die Person gern macht oder gut kann. „Plan vorschlagen“ bevorzugt sie an passenden Stationen.
+              </p>
+              <TagInput label="Tag hinzufügen" tags={tags} known={profile.knownTags} onChange={setTags} />
+            </section>
             <section>
               <h3 className="font-semibold">Stationen</h3>
               {profile.stations.length === 0 ? (

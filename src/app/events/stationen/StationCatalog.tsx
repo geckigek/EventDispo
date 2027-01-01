@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Modal } from "@/components/Modal";
+import { TagInput } from "@/components/TagInput";
 import { dangerButton, inputClass, labelClass, linkButton, mutedText } from "@/components/structure/styles";
 import { MIN_AGES } from "@/lib/age";
 import type { CatalogStation, UnassignedName } from "@/lib/stations";
@@ -29,9 +30,11 @@ function MinAgeSelect({ id, value, onChange }: { id: string; value: number | nul
 export function StationCatalog({
   stations,
   unassigned,
+  knownTags,
 }: {
   stations: CatalogStation[];
   unassigned: UnassignedName[];
+  knownTags: string[];
 }) {
   const router = useRouter();
   const [newName, setNewName] = useState("");
@@ -70,7 +73,8 @@ export function StationCatalog({
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Stationen</h1>
         <p className={`mt-1 max-w-2xl ${mutedText}`}>
           Der Katalog gilt für alle Veranstaltungen. Er legt fest, wo eine Altersgrenze gilt, und verbindet
-          gleichbedeutende Namen, damit Wünsche und bisherige Einsätze zusammenpassen.
+          gleichbedeutende Namen, damit Wünsche und bisherige Einsätze zusammenpassen. Über Tags findet „Plan vorschlagen“
+          Personen mit demselben Tag im Profil.
         </p>
       </header>
       {error && (
@@ -156,6 +160,15 @@ export function StationCatalog({
                       ))}
                     </ul>
                   )}
+                  <div className="mt-3 max-w-sm">
+                    <TagInput
+                      label={`Tag für ${s.name} hinzufügen`}
+                      tags={s.tags}
+                      known={knownTags}
+                      disabled={busy}
+                      onChange={(tags) => void send("PATCH", `/${s.id}`, { tags })}
+                    />
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="w-44">

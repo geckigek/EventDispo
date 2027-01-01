@@ -167,6 +167,8 @@ model VolunteerProfile {
   volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
   /// 0 = unter 16, 16 = 16 oder 17, 18 = volljährig; null = nicht bekannt
   age         Int?
+  /// Frei vergebene Vorlieben wie „Ofen“ oder „Kasse“, siehe src/lib/tags.ts
+  tags        String[]  @default([])
   updatedAt   DateTime  @updatedAt
 }
 
@@ -176,6 +178,8 @@ model Station {
   name      String   @unique
   /// 16 oder 18; null = ohne Altersgrenze
   minAge    Int?
+  /// Passt zu Personen mit demselben Tag
+  tags      String[] @default([])
   createdAt DateTime @default(now())
 
   names  StationName[]

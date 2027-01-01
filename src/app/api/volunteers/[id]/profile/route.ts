@@ -7,6 +7,8 @@ import { roleHasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { loadPastShifts } from "@/lib/station-history";
 import { stationsByName } from "@/lib/stations";
+import { listTags, withKnownSpelling } from "@/lib/tag-list";
+import { tagsSchema } from "@/lib/tags";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -27,9 +29,10 @@ export async function GET(_req: Request, props: Params) {
   });
   if (!volunteer) return NextResponse.json({ error: "Helfer nicht gefunden" }, { status: 404 });
 
-  const [stations, past] = await Promise.all([
+  const [stations, past, knownTags] = await Promise.all([
     prisma.station.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, minAge: true } }),
     loadPastShifts(id),
+    listTags(),
   ]);
   const catalog = await stationsByName(past.map((p) => p.label));
   const history = new Map<string, { station: string; count: number; last: string }>();
@@ -41,6 +44,8 @@ export async function GET(_req: Request, props: Params) {
   }
   return NextResponse.json({
     age: volunteer.profile?.age ?? null,
+    tags: volunteer.profile?.tags ?? [],
+    knownTags,
     wishes: volunteer.stationWishes,
     stations,
     history: Array.from(history.values()),
@@ -49,6 +54,8 @@ export async function GET(_req: Request, props: Params) {
 
 const putSchema = z.object({
   age: ageSchema,
+  /** Fehlt die Angabe, bleiben die Tags unverändert. */
+  tags: tagsSchema.optional(),
   wishes: z
     .array(z.object({ stationId: z.string().min(1), likes: z.boolean() }))
     .max(500)
@@ -62,11 +69,12 @@ export async function PUT(req: Request, props: Params) {
   const parsed = putSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Daten" }, { status: 400 });
   const { age, wishes } = parsed.data;
+  const tags = parsed.data.tags && (await withKnownSpelling(parsed.data.tags));
 
   const saved = await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<unknown[]>`SELECT "id" FROM "Volunteer" WHERE "id" = ${id} FOR UPDATE`;
     if (rows.length === 0) return false;
-    await tx.volunteerProfile.upsert({ where: { volunteerId: id }, create: { volunteerId: id, age }, update: { age } });
+    await tx.volunteerProfile.upsert({ where: { volunteerId: id }, create: { volunteerId: id, age, tags }, update: { age, tags } });
     // Inzwischen gelöschte Stationen stillschweigend auslassen.
     const existing = await tx.station.findMany({ where: { id: { in: wishes.map((w) => w.stationId) } }, select: { id: true } });
     const ids = new Set(existing.map((s) => s.id));

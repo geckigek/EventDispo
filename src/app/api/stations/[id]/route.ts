@@ -4,6 +4,8 @@ import { minAgeSchema } from "@/lib/age";
 import { requireEventCreator } from "@/lib/event-templates";
 import { prisma } from "@/lib/prisma";
 import { isDuplicate, stationKey } from "@/lib/stations";
+import { withKnownSpelling } from "@/lib/tag-list";
+import { tagsSchema } from "@/lib/tags";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -11,6 +13,7 @@ const name = z.string().trim().min(1).max(200);
 const patchSchema = z.union([
   z.object({ minAge: minAgeSchema }).strict(),
   z.object({ name }).strict(),
+  z.object({ tags: tagsSchema }).strict(),
   z.object({ addName: name }).strict(),
   z.object({ removeKey: z.string().min(1) }).strict(),
 ]);
@@ -31,6 +34,8 @@ export async function PATCH(req: Request, props: Params) {
       await prisma.stationName.deleteMany({ where: { key: change.removeKey, stationId: id } });
     } else if ("addName" in change) {
       await prisma.stationName.create({ data: { key: stationKey(change.addName), label: change.addName, stationId: id } });
+    } else if ("tags" in change) {
+      await prisma.station.update({ where: { id }, data: { tags: await withKnownSpelling(change.tags) } });
     } else {
       await prisma.station.update({ where: { id }, data: change });
     }

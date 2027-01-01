@@ -2,13 +2,17 @@ import { Prisma } from "@prisma/client";
 import { GENERAL_SETUP_AREA_NAME, GENERAL_TEARDOWN_AREA_NAME } from "@/lib/general-signup-layout";
 import { prisma } from "@/lib/prisma";
 import { templateDaysSchema } from "@/lib/structure";
+import { nameKey } from "@/lib/tags";
 
-/** Groß-/Kleinschreibung und zusätzliche Leerzeichen spielen bei der Zuordnung keine Rolle. */
-export function stationKey(name: string): string {
-  return name.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
-}
+export const stationKey = nameKey;
 
-export type CatalogStation = { id: string; name: string; minAge: number | null; names: { key: string; label: string }[] };
+export type CatalogStation = {
+  id: string;
+  name: string;
+  minAge: number | null;
+  tags: string[];
+  names: { key: string; label: string }[];
+};
 export type UnassignedName = { key: string; label: string; uses: number };
 
 /** Findet die Katalogstation zu Stationsnamen aus Schichtplänen; Schlüssel ist stationKey(name). */
@@ -25,7 +29,7 @@ export async function listStations(): Promise<CatalogStation[]> {
     orderBy: { name: "asc" },
     include: { names: { orderBy: { label: "asc" }, select: { key: true, label: true } } },
   });
-  return rows.map(({ id, name, minAge, names }) => ({ id, name, minAge, names }));
+  return rows.map(({ id, name, minAge, tags, names }) => ({ id, name, minAge, tags, names }));
 }
 
 /** Stationsnamen aus Veranstaltungen und Vorlagen, die noch zu keiner Katalogstation gehören. */
