@@ -1,0 +1,86 @@
+name: Docker
+
+# main und Pull Requests: Image bauen und testen.
+# Tag vX.Y.Z: zusätzlich auf Docker Hub veröffentlichen und GitHub-Release anlegen.
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version im Tag mit package.json vergleichen
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version package.json)"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Image bauen
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: eventdispo:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image starten und Anmeldung testen
+        env:
+          EVENTDISPO_IMAGE: eventdispo:test
+          POSTGRES_PASSWORD: citest
+          SESSION_SECRET: nur-fuer-den-ci-test-0123456789abcdef
+          APP_URL: http://localhost:3000
+          ADMIN_EMAIL: ci@example.com
+          ADMIN_PASSWORD: ci-test-passwort
+        run: |
+          docker compose -f docker-compose.prod.yml up -d
+          for i in $(seq 30); do
+            curl -fsS -o /dev/null http://localhost:3000/login && break
+            sleep 2
+          done
+          curl -fsS http://localhost:3000/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-test-passwort"}' \
+            || { docker compose -f docker-compose.prod.yml logs; exit 1; }
+
+      - name: Docker-Tags bestimmen
+        if: github.ref_type == 'tag'
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ vars.DOCKERHUB_USERNAME }}/eventdispo
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Bei Docker Hub anmelden
+        if: github.ref_type == 'tag'
+        uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Auf Docker Hub veröffentlichen
+        if: github.ref_type == 'tag'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+      - name: GitHub-Release anlegen
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes docker-compose.prod.yml

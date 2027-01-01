@@ -5,6 +5,9 @@ import { AppShell } from "@/components/AppShell";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { getSiteBranding } from "@/lib/branding";
 
+// Branding kommt zur Laufzeit aus der Datenbank; beim Build (z. B. im Docker-Image) gibt es keine.
+export const dynamic = "force-dynamic";
+
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",

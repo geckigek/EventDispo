@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EventDispo
 
-## Getting Started
+Personaldisposition und Schichtplanung für Vereinsveranstaltungen.
 
-First, run the development server:
+## Installation mit Docker
+
+Voraussetzung: Docker mit Compose auf einem amd64-Server und ein Reverse Proxy mit HTTPS (z. B. Caddy, Traefik oder nginx), der auf `127.0.0.1:3000` weiterleitet. Ohne HTTPS funktioniert die Anmeldung nicht, außer beim Test über `http://localhost:3000`.
+
+1. `docker-compose.prod.yml` aus dem [neuesten Release](https://github.com/geckigek/EventDispo/releases/latest) herunterladen.
+2. Daneben eine Datei `.env` anlegen:
+
+   ```env
+   # Beide Werte z. B. mit "openssl rand -hex 32" erzeugen.
+   # Das Datenbankpasswort darf nur Buchstaben und Ziffern enthalten.
+   POSTGRES_PASSWORD=
+   SESSION_SECRET=
+
+   # Öffentliche Adresse, wird für Links in E-Mails verwendet
+   APP_URL=https://dispo.example.org
+
+   # Erster Administrator, wird nur angelegt, solange es noch keinen gibt (Passwort: mindestens 10 Zeichen)
+   ADMIN_EMAIL=
+   ADMIN_PASSWORD=
+   ```
+
+3. Starten:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d
+   ```
+
+Den E-Mail-Versand richtest du nach der Anmeldung unter Admin → SMTP / E-Mail ein.
+
+### Aktualisieren
+
+Vorher die Datenbank sichern. Änderungen am Datenbankschema werden beim Start automatisch angewendet.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+docker compose -f docker-compose.prod.yml exec -T db pg_dump -U eventdispo eventdispo > backup.sql
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Entwicklung
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Voraussetzung: Node.js 22 und Docker (für PostgreSQL).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env
+docker compose up -d
+npm install
+npx prisma migrate deploy
+npm run db:seed
+npm run dev
+```
 
-## Learn More
+Der Seed legt Demo-Konten mit bekannten Passwörtern an (z. B. `admin@example.com` / `admin123`) und ist nur für die Entwicklung gedacht.
 
-To learn more about Next.js, take a look at the following resources:
+## Release veröffentlichen
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm version minor   # erhöht die Version, erzeugt Commit und Tag vX.Y.Z
+git push --follow-tags
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+GitHub Actions baut und testet das Image, veröffentlicht es auf Docker Hub und legt das GitHub-Release an.

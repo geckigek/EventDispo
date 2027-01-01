@@ -1,0 +1,13 @@
+.git
+.github
+.vscode
+.next
+node_modules
+.env
+.env.*
+*.tsbuildinfo
+*.xlsx
+public/uploads/branding/*
+!public/uploads/branding/.gitkeep
+Dockerfile
+docker-compose*.yml
