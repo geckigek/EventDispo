@@ -1,0 +1,676 @@
+"use client";
+
+import { createPortal } from "react-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { AssignmentStatus, DayDispositionKind, ShiftKind } from "@prisma/client";
+import { ScheduleAreas } from "@/components/ScheduleAreas";
+import { shiftDisplayLabel } from "@/lib/shift-display";
+import { isShiftOpenForSelfSignup } from "@/lib/self-signup-policy";
+import { assignmentReservesShiftTime, shiftTimesOverlap } from "@/lib/shift-time-overlap";
+
+type Volunteer = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+};
+
+type Assignment = {
+  id: string;
+  volunteerId: string | null;
+  note: string | null;
+  status: string;
+  volunteer: Volunteer | null;
+  inviteSentAt?: string | null;
+};
+
+type Slot = {
+  id: string;
+  index: number;
+  isClosed: boolean;
+  assignment: Assignment | null;
+};
+
+type Shift = {
+  id: string;
+  label: string;
+  startTime: string;
+  endTime: string | null;
+  kind: ShiftKind;
+  slots: Slot[];
+};
+
+type Task = {
+  id: string;
+  name: string;
+  subtitle: string | null;
+  shifts: Shift[];
+};
+
+type Area = {
+  id: string;
+  name: string;
+  tasks: Task[];
+};
+
+type DayPayload = {
+  kind: DayDispositionKind;
+  setupSignupEnabled: boolean;
+  teardownSignupEnabled: boolean;
+  areas: Area[];
+};
+type RosterEntry = { volunteer: Volunteer };
+
+/** Von Helfern ausgewählte, noch nicht angefragte Schicht */
+export type SelectedShift = {
+  slotId: string;
+  eventDayId: string;
+  startTime: string;
+  endTime: string | null;
+  label: string;
+};
+
+const PICKER_MAX_RESULTS = 3;
+
+function findShiftForSlot(day: DayPayload, slotId: string): Shift | null {
+  for (const area of day.areas) {
+    for (const task of area.tasks) {
+      for (const shift of task.shifts) {
+        for (const slot of shift.slots) {
+          if (slot.id === slotId) return shift;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function volunteerHasOverlappingAssignmentOnDay(
+  day: DayPayload,
+  excludeSlotId: string,
+  targetShift: { startTime: string; endTime: string | null },
+  volunteerId: string,
+): boolean {
+  for (const area of day.areas) {
+    for (const task of area.tasks) {
+      for (const shift of task.shifts) {
+        for (const slot of shift.slots) {
+          if (slot.id === excludeSlotId) continue;
+          const a = slot.assignment;
+          if (!a?.volunteerId || a.volunteerId !== volunteerId) continue;
+          if (!assignmentReservesShiftTime(a.status)) continue;
+          if (shiftTimesOverlap(targetShift.startTime, targetShift.endTime, shift.startTime, shift.endTime)) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function rosterMatchesQuery(v: Volunteer, q: string): boolean {
+  const t = q.trim().toLowerCase();
+  if (!t) return false;
+  return (
+    v.fullName.toLowerCase().includes(t) ||
+    v.email.toLowerCase().includes(t) ||
+    (v.phone?.toLowerCase().includes(t) ?? false)
+  );
+}
+
+function AssignmentSlot({
+  slot,
+  declinedNames,
+  canWrite,
+  onClear,
+  allowSlotSelfSignup,
+  myVolunteerId,
+  isSelected,
+  onToggleSelect,
+  onRespond,
+  selfSignupOverlapBlocked,
+  onSendShiftRequest,
+  shiftRequestPending,
+  unsentCount,
+  onRequestAssign,
+}: {
+  slot: Slot;
+  declinedNames: string[];
+  canWrite: boolean;
+  onClear: () => void;
+  allowSlotSelfSignup: boolean;
+  myVolunteerId: string | null;
+  isSelected: boolean;
+  onToggleSelect: () => void;
+  onRespond: (decision: "accept" | "decline") => void;
+  selfSignupOverlapBlocked?: boolean;
+  onSendShiftRequest?: () => void;
+  shiftRequestPending?: boolean;
+  /** Noch nicht angefragte Schichten dieser Person in der ganzen Veranstaltung */
+  unsentCount: number;
+  onRequestAssign: (slotId: string, clientX: number, clientY: number) => void;
+}) {
+  const a = slot.assignment;
+  const name = a?.volunteer?.fullName;
+  const st = a?.status;
+  const isMine = !canWrite && !!myVolunteerId && a?.volunteerId === myVolunteerId;
+  const isMineReserved = a?.volunteerId === myVolunteerId && st === "RESERVED_SELF";
+  const inviteSent = !!a?.inviteSentAt;
+  const isDraftWithVolunteer = st === AssignmentStatus.DRAFT && !!name;
+
+  const slotMinOuter = "min-h-[48px] sm:min-h-[52px]";
+  const slotInnerMin = "min-h-[32px] sm:min-h-[36px]";
+
+  const shellTone = (() => {
+    if (slot.isClosed) {
+      return "border-slate-200 bg-slate-100 text-slate-400 line-through dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-500";
+    }
+    if (isMineReserved || st === "RESERVED_SELF") {
+      return "border-amber-300 bg-amber-50/60 dark:border-amber-600 dark:bg-amber-950/45";
+    }
+    if (!name) {
+      return "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800/90";
+    }
+    if (st === AssignmentStatus.CONFIRMED) {
+      return "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800/90";
+    }
+    if (isDraftWithVolunteer && inviteSent) {
+      return "border-amber-500/70 bg-brand-yellow/35 dark:border-amber-500 dark:bg-amber-950/50";
+    }
+    if (isDraftWithVolunteer) {
+      return "border-slate-400 bg-slate-200 text-slate-900 dark:border-slate-500 dark:bg-slate-600/95 dark:text-slate-100";
+    }
+    return "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800/90";
+  })();
+
+  function onSlotSurfaceClick(e: ReactMouseEvent) {
+    if (!canWrite || slot.isClosed) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("button")) return;
+    onRequestAssign(slot.id, e.clientX, e.clientY);
+  }
+
+  return (
+    <div
+      role={canWrite && !slot.isClosed ? "button" : undefined}
+      tabIndex={canWrite && !slot.isClosed ? 0 : undefined}
+      onClick={onSlotSurfaceClick}
+      onKeyDown={(e: ReactKeyboardEvent) => {
+        if (!canWrite || slot.isClosed) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+          onRequestAssign(slot.id, r.left + r.width / 2, r.bottom);
+        }
+      }}
+      className={`relative box-border flex h-full w-full max-w-full min-w-0 flex-col rounded border border-dashed p-1 text-[11px] leading-tight sm:p-1.5 sm:text-xs ${slotMinOuter} ${shellTone} ${
+        canWrite && !slot.isClosed ? "cursor-pointer hover:border-brand-blue/80 dark:hover:border-sky-500/80" : ""
+      }`}
+    >
+      {slot.isClosed ? (
+        <span
+          className={`flex flex-1 items-center justify-center text-center text-[10px] dark:text-slate-400 sm:text-xs ${slotInnerMin}`}
+        >
+          geschlossen
+        </span>
+      ) : name ? (
+        <div
+          className={`flex w-full min-w-0 flex-1 flex-col justify-center gap-1 px-5 py-0.5 ${slotInnerMin}`}
+        >
+          {canWrite && (
+            <button
+              type="button"
+              onClick={onClear}
+              className="absolute right-0.5 top-0.5 z-10 px-1 text-xs leading-none text-red-600 hover:underline dark:text-red-400"
+              aria-label="Zuweisung entfernen"
+            >
+              ×
+            </button>
+          )}
+          <span className="block w-full break-words text-center leading-tight text-slate-900 dark:text-slate-100">
+            {name}
+          </span>
+          {st === AssignmentStatus.CONFIRMED && (
+            <span className="block w-full text-center text-[9px] font-medium text-emerald-800 dark:text-emerald-200 sm:text-[10px]">
+              Zugesagt
+            </span>
+          )}
+          {isDraftWithVolunteer && inviteSent && (
+            <span className="block w-full text-center text-[9px] font-medium text-amber-900 dark:text-amber-100 sm:text-[10px]">
+              Angefragt
+            </span>
+          )}
+          {canWrite && isDraftWithVolunteer && !inviteSent && onSendShiftRequest && (
+            <button
+              type="button"
+              disabled={shiftRequestPending}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSendShiftRequest();
+              }}
+              className="mx-auto mt-0.5 rounded border border-slate-500 bg-white px-2 py-0.5 text-[9px] font-semibold text-slate-800 shadow-sm hover:bg-slate-50 disabled:opacity-50 dark:border-slate-400 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 sm:text-[10px]"
+            >
+              {shiftRequestPending
+                ? "Senden…"
+                : unsentCount > 1
+                  ? `Anfrage senden (${unsentCount} Schichten)`
+                  : "Anfrage senden"}
+            </button>
+          )}
+          {st === "RESERVED_SELF" && (
+            <span className="block w-full text-center text-[9px] font-medium leading-snug text-amber-800 dark:text-amber-200 sm:text-[10px]">
+              {isMineReserved ? "Warte auf Freigabe durch Planung" : "Selbstanmeldung (ausstehend)"}
+            </span>
+          )}
+          {isMine && isDraftWithVolunteer && inviteSent && (
+            <button
+              type="button"
+              onClick={() => onRespond("accept")}
+              className="mx-auto bg-brand-blue px-3 py-1 text-xs font-semibold text-white hover:bg-[#0047d6]"
+            >
+              Zusagen
+            </button>
+          )}
+          {isMine && (isMineReserved || st === AssignmentStatus.CONFIRMED || (isDraftWithVolunteer && inviteSent)) && (
+            <button
+              type="button"
+              onClick={() => onRespond("decline")}
+              className="mx-auto px-2 py-1 text-xs font-medium text-red-700 underline dark:text-red-300"
+            >
+              {isMineReserved ? "Anfrage zurückziehen" : "Absagen"}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div
+          className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 ${slotInnerMin}`}
+        >
+          <span className="text-[10px] text-slate-500 dark:text-slate-300">
+            {canWrite ? "Klicken zum Zuweisen" : isSelected ? "ausgewählt" : "frei"}
+          </span>
+          {declinedNames.length > 0 && (
+            <span className="w-full break-words text-center text-[10px] font-medium text-red-700 dark:text-red-300">
+              Abgesagt: {declinedNames.join(", ")}
+            </span>
+          )}
+          {!canWrite &&
+            allowSlotSelfSignup &&
+            myVolunteerId &&
+            !selfSignupOverlapBlocked && (
+              <button
+                type="button"
+                aria-pressed={isSelected}
+                onClick={onToggleSelect}
+                className={`px-3 py-1 text-xs font-semibold ${
+                  isSelected
+                    ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
+                    : "bg-brand-blue text-white hover:bg-[#0047d6]"
+                }`}
+              >
+                {isSelected ? "Abwählen" : "Auswählen"}
+              </button>
+            )}
+          {!canWrite && allowSlotSelfSignup && myVolunteerId && selfSignupOverlapBlocked && (
+            <span className="text-center text-[9px] text-amber-800 dark:text-amber-200">
+              Überschneidet sich mit deiner Schicht
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AssignPickerPopover({
+  open,
+  anchor,
+  search,
+  onSearchChange,
+  results,
+  assignedIds,
+  onPick,
+  onClose,
+}: {
+  open: boolean;
+  anchor: { x: number; y: number } | null;
+  search: string;
+  onSearchChange: (v: string) => void;
+  results: Volunteer[];
+  assignedIds: Set<string>;
+  onPick: (volunteerId: string) => void;
+  onClose: () => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const t = window.setTimeout(() => inputRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onDoc(e: globalThis.MouseEvent) {
+      const el = panelRef.current;
+      if (el && !el.contains(e.target as Node)) onClose();
+    }
+    function onEsc(e: globalThis.KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [open, onClose]);
+
+  if (!open || typeof document === "undefined" || !anchor) return null;
+
+  const w = 280;
+  const left = Math.max(8, Math.min(anchor.x, window.innerWidth - w - 8));
+  const top = Math.max(8, anchor.y + 6);
+
+  return createPortal(
+    <div
+      ref={panelRef}
+      className="fixed z-[100] rounded-lg border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-600 dark:bg-slate-900"
+      style={{ left, top, width: w }}
+      role="dialog"
+      aria-label="Person zuweisen"
+    >
+      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Person suchen</div>
+      <input
+        ref={inputRef}
+        type="search"
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        placeholder="Name, E-Mail …"
+        className="mt-2 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+        autoComplete="off"
+      />
+      <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">Max. {PICKER_MAX_RESULTS} Treffer</p>
+      <ul className="mt-2 max-h-40 overflow-y-auto">
+        {results.map((v) => (
+          <li key={v.id}>
+            <button
+              type="button"
+              onClick={() => onPick(v.id)}
+              className="mb-1 w-full rounded-md border border-slate-200 px-2 py-1.5 text-left text-sm hover:border-brand-blue dark:border-slate-600 dark:hover:border-sky-500"
+            >
+              <span className="font-medium text-slate-900 dark:text-slate-100">{v.fullName}</span>
+              {assignedIds.has(v.id) && (
+                <span className="ml-1 text-[10px] text-amber-700 dark:text-amber-300">(schon eingeplant)</span>
+              )}
+              <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{v.email}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {search.trim() && results.length === 0 && (
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Keine Treffer.</p>
+      )}
+      {!search.trim() && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Suchbegriff eingeben.</p>}
+    </div>,
+    document.body,
+  );
+}
+
+export function DispoBoard({
+  eventId,
+  eventDayId,
+  canWrite,
+  allowSelfSignup = false,
+  myVolunteerId = null,
+  areaIdFilter = null,
+  selectedShifts = [],
+  onToggleShift,
+  onChanged,
+}: {
+  eventId: string;
+  eventDayId: string;
+  canWrite: boolean;
+  allowSelfSignup?: boolean;
+  myVolunteerId?: string | null;
+  areaIdFilter?: string | null;
+  selectedShifts?: SelectedShift[];
+  onToggleShift?: (shift: SelectedShift) => void;
+  /** Nach Zu- oder Absage der eigenen Schicht */
+  onChanged?: () => void;
+}) {
+  const [day, setDay] = useState<DayPayload | null>(null);
+  const [roster, setRoster] = useState<RosterEntry[]>([]);
+  const [declinedBySlot, setDeclinedBySlot] = useState<Record<string, string[]>>({});
+  const [shiftRequestSlotId, setShiftRequestSlotId] = useState<string | null>(null);
+  const [unsentByVolunteer, setUnsentByVolunteer] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [pickerSlotId, setPickerSlotId] = useState<string | null>(null);
+  const [pickerAnchor, setPickerAnchor] = useState<{ x: number; y: number } | null>(null);
+  const [assignSearch, setAssignSearch] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const r = await fetch(`/api/events/${eventId}/dispo?eventDayId=${eventDayId}`, { credentials: "include" });
+    if (!r.ok) {
+      setDay(null);
+      setRoster([]);
+      setLoading(false);
+      return;
+    }
+    const data = await r.json();
+    setDay(data.day);
+    setRoster(data.roster ?? []);
+    setDeclinedBySlot(data.declinedBySlot ?? {});
+    setUnsentByVolunteer(data.unsentByVolunteer ?? {});
+    setLoading(false);
+  }, [eventId, eventDayId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const assignedIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (!day?.areas) return ids;
+    for (const area of day.areas) {
+      for (const task of area.tasks) {
+        for (const shift of task.shifts) {
+          for (const slot of shift.slots) {
+            const vid = slot.assignment?.volunteerId;
+            if (vid) ids.add(vid);
+          }
+        }
+      }
+    }
+    return ids;
+  }, [day]);
+
+  const pickerResults = useMemo(() => {
+    return roster
+      .map((r) => r.volunteer)
+      .filter((v) => rosterMatchesQuery(v, assignSearch))
+      .slice(0, PICKER_MAX_RESULTS);
+  }, [roster, assignSearch]);
+
+  const visibleAreas = useMemo(() => {
+    if (!day?.areas?.length) return [];
+    if (areaIdFilter == null || areaIdFilter === "") return day.areas;
+    const want = String(areaIdFilter);
+    return day.areas.filter((a) => String(a.id) === want);
+  }, [day, areaIdFilter]);
+
+  const closePicker = useCallback(() => {
+    setPickerSlotId(null);
+    setPickerAnchor(null);
+    setAssignSearch("");
+  }, []);
+
+  const assign = useCallback(
+    async (slotId: string, volunteerId: string | null) => {
+      if (volunteerId && day) {
+        const shift = findShiftForSlot(day, slotId);
+        if (
+          shift &&
+          volunteerHasOverlappingAssignmentOnDay(day, slotId, shift, volunteerId)
+        ) {
+          alert(
+            "Diese Person ist zu dieser Zeit bereits einer anderen Schicht auf diesem Tag zugeordnet (Zeitüberschneidung).",
+          );
+          return;
+        }
+      }
+      const r = await fetch(`/api/slots/${slotId}/assignment`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ volunteerId }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        alert((data as { error?: string }).error ?? "Zuweisung fehlgeschlagen.");
+        return;
+      }
+      closePicker();
+      await load();
+    },
+    [day, load, closePicker],
+  );
+
+  const respond = useCallback(
+    async (slotId: string, decision: "accept" | "decline") => {
+      if (decision === "decline" && !confirm("Möchtest du diese Schicht wirklich abgeben?")) return;
+      const r = await fetch(`/api/slots/${slotId}/respond`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ decision }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) alert((data as { error?: string }).error ?? "Speichern fehlgeschlagen.");
+      await load();
+      onChanged?.();
+    },
+    [load, onChanged],
+  );
+
+  const sendShiftRequest = useCallback(
+    async (slotId: string) => {
+      setShiftRequestSlotId(slotId);
+      try {
+        const r = await fetch(`/api/slots/${slotId}/send-shift-request`, {
+          method: "POST",
+          credentials: "include",
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          alert((data as { error?: string }).error ?? "E-Mail konnte nicht gesendet werden.");
+          return;
+        }
+        if ((data as { emailSkipped?: boolean }).emailSkipped) {
+          alert(
+            "Hinweis: SMTP ist nicht konfiguriert – es wurde keine E-Mail verschickt. Der Platz wird trotzdem als „Angefragt“ markiert.",
+          );
+        }
+        await load();
+      } finally {
+        setShiftRequestSlotId(null);
+      }
+    },
+    [load],
+  );
+
+  function openAssignPicker(slotId: string, clientX: number, clientY: number) {
+    setPickerSlotId(slotId);
+    setPickerAnchor({ x: clientX, y: clientY });
+    setAssignSearch("");
+  }
+
+  function handlePickVolunteer(volunteerId: string) {
+    if (!pickerSlotId) return;
+    void assign(pickerSlotId, volunteerId);
+  }
+
+  if (loading) {
+    return <p className="text-slate-600 dark:text-slate-400">Lade Disposition…</p>;
+  }
+
+  if (!day || !day.areas?.length) {
+    return (
+      <p className="mt-4 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/35 dark:text-amber-100">
+        Für diesen Tag ist noch keine Struktur angelegt. Speichere die Tageseinstellungen (Art Aufbau/Abbau legt ggf. eine
+        allgemeine Liste an) oder pflege die Disposition unter Einstellungen.
+      </p>
+    );
+  }
+
+  if (areaIdFilter != null && areaIdFilter !== "" && visibleAreas.length === 0) {
+    return (
+      <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 dark:border-slate-600 dark:bg-slate-900/50 dark:text-slate-300">
+        Für den gewählten Bereich gibt es auf diesem Tag keine Schichten. Wähle einen anderen Bereich oder{" "}
+        <strong className="font-medium">Alle Bereiche</strong>.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-2 min-h-[min(70vh,720px)] w-full">
+      <AssignPickerPopover
+        open={pickerSlotId != null}
+        anchor={pickerAnchor}
+        search={assignSearch}
+        onSearchChange={setAssignSearch}
+        results={pickerResults}
+        assignedIds={assignedIds}
+        onPick={handlePickVolunteer}
+        onClose={closePicker}
+      />
+
+      <ScheduleAreas
+        areas={visibleAreas}
+        renderSlot={(sl, sh, task, area) => {
+          const isSelected = selectedShifts.some((s) => s.slotId === sl.id);
+          const selfSignupOverlap =
+            !!myVolunteerId &&
+            !isSelected &&
+            (volunteerHasOverlappingAssignmentOnDay(day, sl.id, sh, myVolunteerId) ||
+              selectedShifts.some(
+                (s) =>
+                  s.eventDayId === eventDayId &&
+                  shiftTimesOverlap(s.startTime, s.endTime, sh.startTime, sh.endTime),
+              ));
+          return (
+            <AssignmentSlot
+              slot={sl}
+              declinedNames={declinedBySlot[sl.id] ?? []}
+              canWrite={canWrite}
+              onClear={() => void assign(sl.id, null)}
+              allowSlotSelfSignup={
+                allowSelfSignup &&
+                isShiftOpenForSelfSignup(day.kind, day.setupSignupEnabled, day.teardownSignupEnabled, sh.kind)
+              }
+              myVolunteerId={myVolunteerId}
+              isSelected={isSelected}
+              onToggleSelect={() =>
+                onToggleShift?.({
+                  slotId: sl.id,
+                  eventDayId,
+                  startTime: sh.startTime,
+                  endTime: sh.endTime,
+                  label: [area.name, task.name, shiftDisplayLabel(sh.label)].filter(Boolean).join(" · "),
+                })
+              }
+              onRespond={(decision) => void respond(sl.id, decision)}
+              unsentCount={unsentByVolunteer[sl.assignment?.volunteerId ?? ""] ?? 0}
+              selfSignupOverlapBlocked={selfSignupOverlap}
+              onSendShiftRequest={() => void sendShiftRequest(sl.id)}
+              shiftRequestPending={shiftRequestSlotId === sl.id}
+              onRequestAssign={openAssignPicker}
+            />
+          );
+        }}
+      />
+    </div>
+  );
+}

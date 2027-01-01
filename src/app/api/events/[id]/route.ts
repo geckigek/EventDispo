@@ -1,0 +1,195 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { AppPermission, DayDispositionKind, EventLifecycleStatus, SystemRole } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getAppSession } from "@/lib/api-session";
+import { canReadEvent, getWritableEvent } from "@/lib/event-access";
+import { canTransitionLifecycleManually } from "@/lib/event-lifecycle";
+import { ensureGeneralSignupAreasForDay } from "@/lib/general-signup-layout";
+import { roleHasPermission } from "@/lib/permissions";
+import { randomScheduleShareToken } from "@/lib/share-token";
+
+const patchSchema = z
+  .object({
+    name: z.string().min(1).optional(),
+    description: z.string().nullable().optional(),
+    schedulePublishedAt: z.string().datetime().nullable().optional(),
+    lifecycleStatus: z.nativeEnum(EventLifecycleStatus).optional(),
+  })
+  .refine(
+    (d) =>
+      d.name !== undefined ||
+      d.description !== undefined ||
+      d.schedulePublishedAt !== undefined ||
+      d.lifecycleStatus !== undefined,
+    { message: "Keine Änderungen" },
+  );
+
+const patchDaySchema = z.object({
+  dayId: z.string(),
+  kind: z.nativeEnum(DayDispositionKind).optional(),
+  note: z.string().nullable().optional(),
+  showDispositionGrid: z.boolean().optional(),
+  setupSignupEnabled: z.boolean().optional(),
+  teardownSignupEnabled: z.boolean().optional(),
+});
+
+const patchDaysSchema = z.object({
+  days: z.array(patchDaySchema),
+});
+
+type Params = { params: { id: string } };
+
+export async function GET(_req: Request, { params }: Params) {
+  const session = await getAppSession();
+  if (!session.user) {
+    return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  }
+
+  const allowed = await canReadEvent(session.user, params.id);
+  if (!allowed) {
+    return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
+  }
+
+  const full = await prisma.event.findUnique({
+    where: { id: params.id },
+    include: {
+      days: { orderBy: { date: "asc" } },
+    },
+  });
+
+  return NextResponse.json({ event: full });
+}
+
+export async function PATCH(req: Request, { params }: Params) {
+  const session = await getAppSession();
+  if (!session.user) {
+    return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  }
+
+  const writable = await getWritableEvent(session.user, params.id);
+  if (!writable) {
+    return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
+  }
+
+  const json = await req.json().catch(() => null);
+
+  if (json && typeof json === "object" && "days" in json) {
+    const parsed = patchDaysSchema.safeParse(json);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Ungültige Daten" }, { status: 400 });
+    }
+
+    for (const d of parsed.data.days) {
+      const day = await prisma.eventDay.findFirst({
+        where: { id: d.dayId, eventId: params.id },
+      });
+      if (!day) continue;
+
+      const mergedKind = d.kind ?? day.kind;
+      const isNoDispo = mergedKind === DayDispositionKind.NO_DISPO;
+
+      await prisma.eventDay.update({
+        where: { id: d.dayId },
+        data: {
+          ...(d.kind !== undefined && { kind: d.kind }),
+          ...(d.note !== undefined && { note: d.note }),
+          ...(isNoDispo
+            ? {
+                showDispositionGrid: false,
+                setupSignupEnabled: false,
+                teardownSignupEnabled: false,
+              }
+            : {
+                ...(d.showDispositionGrid !== undefined && { showDispositionGrid: d.showDispositionGrid }),
+                ...(d.setupSignupEnabled !== undefined && { setupSignupEnabled: d.setupSignupEnabled }),
+                ...(d.teardownSignupEnabled !== undefined && {
+                  teardownSignupEnabled: d.teardownSignupEnabled,
+                }),
+              }),
+        },
+      });
+
+      if (isNoDispo) {
+        await prisma.dispositionArea.deleteMany({ where: { eventDayId: d.dayId } });
+      } else {
+        await ensureGeneralSignupAreasForDay(d.dayId);
+      }
+    }
+
+    const event = await prisma.event.findUnique({
+      where: { id: params.id },
+      include: { days: { orderBy: { date: "asc" } } },
+    });
+    return NextResponse.json({ event });
+  }
+
+  const parsed = patchSchema.safeParse(json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Ungültige Daten" }, { status: 400 });
+  }
+
+  if (parsed.data.lifecycleStatus !== undefined) {
+    if (session.user.role !== SystemRole.ADMIN && session.user.role !== SystemRole.EVENT_ADMIN) {
+      return NextResponse.json({ error: "Nur Event-Admin oder Administrator" }, { status: 403 });
+    }
+    const cur = await prisma.event.findUnique({
+      where: { id: params.id },
+      select: { lifecycleStatus: true },
+    });
+    if (!cur) {
+      return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
+    }
+    if (!canTransitionLifecycleManually(cur.lifecycleStatus, parsed.data.lifecycleStatus)) {
+      return NextResponse.json({ error: "Ungültiger Statuswechsel." }, { status: 400 });
+    }
+  }
+
+  let scheduleShareToken: string | null | undefined = undefined;
+  if (parsed.data.schedulePublishedAt !== undefined) {
+    if (parsed.data.schedulePublishedAt) {
+      const existing = await prisma.event.findUnique({
+        where: { id: params.id },
+        select: { scheduleShareToken: true },
+      });
+      scheduleShareToken = existing?.scheduleShareToken ?? randomScheduleShareToken();
+    } else {
+      scheduleShareToken = null;
+    }
+  }
+
+  const event = await prisma.event.update({
+    where: { id: params.id },
+    data: {
+      name: parsed.data.name,
+      description: parsed.data.description === undefined ? undefined : parsed.data.description,
+      schedulePublishedAt:
+        parsed.data.schedulePublishedAt === undefined
+          ? undefined
+          : parsed.data.schedulePublishedAt
+            ? new Date(parsed.data.schedulePublishedAt)
+            : null,
+      lifecycleStatus: parsed.data.lifecycleStatus,
+      ...(scheduleShareToken !== undefined ? { scheduleShareToken } : {}),
+    },
+    include: { days: { orderBy: { date: "asc" } } },
+  });
+
+  return NextResponse.json({ event });
+}
+
+export async function DELETE(_req: Request, { params }: Params) {
+  const session = await getAppSession();
+  if (!session.user) {
+    return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  }
+
+  const writable = await getWritableEvent(session.user, params.id);
+  const canDelete = await roleHasPermission(session.user.role, AppPermission.EVENT_DELETE);
+  if (!writable || !canDelete) {
+    return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
+  }
+
+  await prisma.event.delete({ where: { id: params.id } });
+  return NextResponse.json({ ok: true });
+}

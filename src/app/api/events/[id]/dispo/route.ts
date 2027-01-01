@@ -1,0 +1,113 @@
+import { NextResponse } from "next/server";
+import { AssignmentStatus, CompetingInviteStatus, OfferBundleStatus } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getAppSession } from "@/lib/api-session";
+import { canReadEvent, getWritableEvent } from "@/lib/event-access";
+
+type Params = { params: { id: string } };
+
+export async function GET(req: Request, { params }: Params) {
+  const session = await getAppSession();
+  if (!session.user) {
+    return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  }
+
+  const allowed = await canReadEvent(session.user, params.id);
+  if (!allowed) {
+    return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const eventDayId = searchParams.get("eventDayId");
+  if (!eventDayId) {
+    return NextResponse.json({ error: "eventDayId fehlt" }, { status: 400 });
+  }
+
+  const day = await prisma.eventDay.findFirst({
+    where: { id: eventDayId, eventId: params.id },
+    include: {
+      areas: {
+        orderBy: { sortOrder: "asc" },
+        include: {
+          tasks: {
+            orderBy: { sortOrder: "asc" },
+            include: {
+              shifts: {
+                orderBy: { sortOrder: "asc" },
+                include: {
+                  slots: {
+                    orderBy: { index: "asc" },
+                    include: {
+                      assignment: { include: { volunteer: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!day) {
+    return NextResponse.json({ error: "Tag nicht gefunden" }, { status: 404 });
+  }
+
+  const canWrite = !!(await getWritableEvent(session.user, params.id));
+  if (!canWrite) {
+    // Kontaktdaten, Notizen und der Helfer-Pool sind nur für die Planung bestimmt.
+    for (const area of day.areas)
+      for (const task of area.tasks)
+        for (const shift of task.shifts)
+          for (const { assignment } of shift.slots) {
+            if (!assignment) continue;
+            assignment.note = null;
+            if (assignment.volunteer) Object.assign(assignment.volunteer, { email: "", phone: null, userId: null });
+          }
+  }
+
+  const volunteers = canWrite ? await prisma.volunteer.findMany({ orderBy: { fullName: "asc" } }) : [];
+  const roster = volunteers.map((volunteer) => ({ volunteer }));
+
+  // Absagen aus E-Mail-Anfragen gehen nur die Planung etwas an.
+  const declinedBySlot: Record<string, string[]> = {};
+  /** Noch nicht angefragte Schichten je Person in der ganzen Veranstaltung */
+  const unsentByVolunteer: Record<string, number> = {};
+  if (canWrite) {
+    const unsent = await prisma.assignment.groupBy({
+      by: ["volunteerId"],
+      where: {
+        volunteerId: { not: null },
+        status: AssignmentStatus.DRAFT,
+        inviteSentAt: null,
+        shiftSlot: { shift: { task: { area: { eventDay: { eventId: params.id } } } } },
+      },
+      _count: { _all: true },
+    });
+    for (const u of unsent) if (u.volunteerId) unsentByVolunteer[u.volunteerId] = u._count._all;
+
+    const inDay = { shift: { task: { area: { eventDayId } } } };
+    const volunteer = { select: { fullName: true } };
+    const [invites, options] = await Promise.all([
+      prisma.slotCompetingInvite.findMany({
+        where: { status: CompetingInviteStatus.DECLINED, shiftSlot: inDay },
+        select: { shiftSlotId: true, volunteer },
+      }),
+      prisma.offerBundleOption.findMany({
+        where: { bundle: { status: OfferBundleStatus.CANCELLED }, shiftSlot: inDay },
+        select: { shiftSlotId: true, bundle: { select: { volunteer } } },
+      }),
+    ]);
+    const declined = [
+      ...invites.map((i) => ({ slotId: i.shiftSlotId, name: i.volunteer.fullName })),
+      ...options.map((o) => ({ slotId: o.shiftSlotId, name: o.bundle.volunteer.fullName })),
+    ];
+    for (const { slotId, name } of declined) {
+      const names = (declinedBySlot[slotId] ??= []);
+      if (!names.includes(name)) names.push(name);
+    }
+  }
+
+  return NextResponse.json({ day, roster, declinedBySlot, unsentByVolunteer });
+}

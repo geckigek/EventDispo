@@ -1,0 +1,316 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SystemRole {
+  ADMIN
+  EVENT_PLANNER
+  EVENT_ADMIN
+  HELPER
+}
+
+/// Feingranulare Rechte pro Rolle (ADMIN hat implizit alle Rechte).
+enum AppPermission {
+  VOLUNTEERS_POOL_VIEW
+  VOLUNTEERS_POOL_MANAGE
+  VOLUNTEERS_POOL_IMPORT
+  EVENTS_CREATE
+  EVENT_DISPOSITION_EDIT
+  /// Veranstaltungen löschen (eigene Events)
+  EVENT_DELETE
+}
+
+/// Tagesart laut Vereinbarung (kombinierbar mit Flags)
+enum DayDispositionKind {
+  NO_DISPO
+  SETUP
+  TEARDOWN
+  EVENT
+  SETUP_AND_EVENT
+  TEARDOWN_AND_EVENT
+  CUSTOM
+}
+
+enum ShiftKind {
+  EVENT
+  SETUP
+  TEARDOWN
+}
+
+enum AssignmentStatus {
+  DRAFT
+  /// Person soll eine von mehreren Schichten wählen (E-Mail-Flow)
+  PROPOSED_CHOICE
+  /// Mehrere Personen für einen Platz – erste bestätigte Zusage gewinnt
+  PROPOSED_COMPETING
+  /// Selbstanmeldung, wartet auf Freigabe durch Planer
+  RESERVED_SELF
+  CONFIRMED
+  DECLINED
+  SUPERSEDED
+}
+
+enum CompetingInviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  SUPERSEDED
+}
+
+enum SelfSignupStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum OfferBundleStatus {
+  OPEN
+  RESOLVED
+  CANCELLED
+}
+
+/// Lebenszyklus einer Veranstaltung (Workflow Event-Admin)
+enum EventLifecycleStatus {
+  PLANNING
+  REGISTRATION_OPEN
+  PLANNING_COMPLETE
+  SCHEDULES_SENT
+  EVENT_COMPLETED
+}
+
+model AppSettings {
+  id           String   @id @default("default")
+  menuLogoPath String?
+  faviconPath  String?
+  smtpHost         String?
+  smtpPort         Int?
+  smtpUser         String?
+  smtpPass         String?
+  smtpFrom         String?
+  /// STARTTLS (587), SSL/SMTPS (465), oder keine Verschlüsselung
+  smtpEncryption   String?
+  updatedAt        DateTime @default(now()) @updatedAt
+}
+
+model RolePermission {
+  role       SystemRole
+  permission AppPermission
+
+  @@id([role, permission])
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  phone        String?
+  role         SystemRole @default(HELPER)
+  createdAt    DateTime   @default(now())
+  /// Gesetzt, wenn die Person ihre E-Mail selbst geändert hat (unbestätigt, keine automatische Helfer-Verknüpfung)
+  emailSelfChangedAt DateTime?
+  updatedAt    DateTime   @updatedAt
+
+  eventsCreated Event[] @relation("EventCreator")
+  volunteer     Volunteer?
+}
+
+model Volunteer {
+  id        String   @id @default(cuid())
+  userId    String?  @unique
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName  String
+  email     String
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignments       Assignment[]
+  offerBundles      OfferBundle[]
+  competingInvites  SlotCompetingInvite[]
+  selfSignups       SelfSignupRequest[]
+  cancelLinks       AssignmentCancelLink[]
+
+  @@unique([email])
+}
+
+model Event {
+  id                  String    @id @default(cuid())
+  name                String
+  description         String?
+  startDate           DateTime  @db.Date
+  endDate             DateTime  @db.Date
+  lifecycleStatus     EventLifecycleStatus @default(PLANNING)
+  createdById         String
+  createdBy           User      @relation("EventCreator", fields: [createdById], references: [id])
+  schedulePublishedAt DateTime?
+  /// Öffentlicher Schichtplan-Link (nur gültig bei Freigabe); bei Zurücknahme der Freigabe gelöscht
+  scheduleShareToken  String?   @unique
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  days         EventDay[]
+  offerBundles OfferBundle[]
+}
+
+/// Vorlage für wiederkehrende Veranstaltungen, gemeinsam für alle mit EVENTS_CREATE. Enthält keine Helfer.
+model EventTemplate {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  /// Wochentag des ersten Tages (0 = Sonntag), nur für einen Hinweis beim Anlegen
+  startWeekday Int
+  /// TemplateDay[] aus src/lib/structure.ts
+  days         Json
+  lastUsedFor  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model EventDay {
+  id                    String               @id @default(cuid())
+  eventId               String
+  event                 Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  date                  DateTime             @db.Date
+  kind                  DayDispositionKind
+  note                  String?
+  showDispositionGrid   Boolean              @default(true)
+  setupSignupEnabled    Boolean              @default(false)
+  teardownSignupEnabled Boolean              @default(false)
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  areas DispositionArea[]
+
+  @@unique([eventId, date])
+}
+
+model DispositionArea {
+  id         String   @id @default(cuid())
+  eventDayId String
+  eventDay   EventDay @relation(fields: [eventDayId], references: [id], onDelete: Cascade)
+  name       String
+  sortOrder  Int      @default(0)
+  tasks      DispositionTask[]
+}
+
+model DispositionTask {
+  id        String          @id @default(cuid())
+  areaId    String
+  area      DispositionArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+  name      String
+  subtitle  String?
+  sortOrder Int             @default(0)
+  shifts    Shift[]
+}
+
+model Shift {
+  id        String          @id @default(cuid())
+  taskId    String
+  task      DispositionTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label     String
+  kind      ShiftKind       @default(EVENT)
+  startTime String
+  endTime   String?
+  sortOrder Int             @default(0)
+  slots     ShiftSlot[]
+}
+
+model ShiftSlot {
+  id       String @id @default(cuid())
+  shiftId  String
+  shift    Shift  @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  index    Int
+  isClosed Boolean @default(false)
+
+  assignment         Assignment?
+  bundleOptions      OfferBundleOption[]
+  competingInvites   SlotCompetingInvite[]
+  selfSignupRequests SelfSignupRequest[]
+
+  @@unique([shiftId, index])
+}
+
+model Assignment {
+  id          String             @id @default(cuid())
+  shiftSlotId String             @unique
+  shiftSlot   ShiftSlot          @relation(fields: [shiftSlotId], references: [id], onDelete: Cascade)
+  volunteerId String?
+  volunteer   Volunteer?         @relation(fields: [volunteerId], references: [id], onDelete: SetNull)
+  status      AssignmentStatus   @default(DRAFT)
+  note        String?
+  /// Planer hat Anfrage-E-Mail verschickt; Person kann per Link zusagen (siehe SlotCompetingInvite).
+  inviteSentAt DateTime?
+  updatedAt   DateTime           @updatedAt
+  cancelLink  AssignmentCancelLink?
+}
+
+/// Persönlicher Absage-Link aus der Bestätigungsmail. Bewusst eigene Tabelle:
+/// Zuweisungen werden an Helfer und öffentlich ausgeliefert, der Token darf dort nicht erscheinen.
+model AssignmentCancelLink {
+  id           String     @id @default(cuid())
+  assignmentId String     @unique
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  volunteerId  String
+  volunteer    Volunteer  @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  token        String     @unique
+  createdAt    DateTime   @default(now())
+  cancelledAt  DateTime?
+}
+
+/// „Wähle eine dieser Schichten“ – Optionen verweisen auf freie oder vorgesehene Slots
+model OfferBundle {
+  id          String            @id @default(cuid())
+  volunteerId String
+  volunteer   Volunteer         @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  eventId     String
+  event       Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  token       String            @unique @default(cuid())
+  status      OfferBundleStatus @default(OPEN)
+  expiresAt   DateTime?
+  createdAt   DateTime          @default(now())
+  options     OfferBundleOption[]
+}
+
+model OfferBundleOption {
+  id          String      @id @default(cuid())
+  bundleId    String
+  bundle      OfferBundle @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  shiftSlotId String
+  shiftSlot   ShiftSlot   @relation(fields: [shiftSlotId], references: [id], onDelete: Cascade)
+
+  @@unique([bundleId, shiftSlotId])
+}
+
+model SlotCompetingInvite {
+  id          String                @id @default(cuid())
+  shiftSlotId String
+  shiftSlot   ShiftSlot             @relation(fields: [shiftSlotId], references: [id], onDelete: Cascade)
+  volunteerId String
+  volunteer   Volunteer             @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  token       String                @unique @default(cuid())
+  /// Gemeinsamer Antwort-Link für alle Schichten einer Anfrage-Mail (/a/anfrage/[batchToken])
+  batchToken  String?
+  status      CompetingInviteStatus @default(PENDING)
+  expiresAt   DateTime?
+  createdAt   DateTime              @default(now())
+
+  @@index([batchToken])
+  @@unique([shiftSlotId, volunteerId])
+}
+
+model SelfSignupRequest {
+  id          String           @id @default(cuid())
+  shiftSlotId String
+  shiftSlot   ShiftSlot        @relation(fields: [shiftSlotId], references: [id], onDelete: Cascade)
+  volunteerId String
+  volunteer   Volunteer        @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  status      SelfSignupStatus @default(PENDING)
+  createdAt   DateTime         @default(now())
+
+  @@unique([shiftSlotId, volunteerId])
+}

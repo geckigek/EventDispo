@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { SystemRole } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getAdminUserId } from "@/lib/admin-session";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const patchSchema = z.object({
+  role: z.nativeEnum(SystemRole),
+});
+
+type Params = { params: { id: string } };
+
+export async function PATCH(req: Request, { params }: Params) {
+  const adminId = await getAdminUserId();
+  if (!adminId) {
+    return NextResponse.json({ error: "Nur für Administratoren." }, { status: 403 });
+  }
+
+  const json = await req.json().catch(() => null);
+  const parsed = patchSchema.safeParse(json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Ungültige Daten" }, { status: 400 });
+  }
+
+  const target = await prisma.user.findUnique({ where: { id: params.id } });
+  if (!target) {
+    return NextResponse.json({ error: "Benutzer nicht gefunden" }, { status: 404 });
+  }
+
+  const newRole = parsed.data.role;
+
+  if (target.role === SystemRole.ADMIN && newRole !== SystemRole.ADMIN) {
+    const adminCount = await prisma.user.count({ where: { role: SystemRole.ADMIN } });
+    if (adminCount <= 1) {
+      return NextResponse.json(
+        { error: "Der letzte Administrator kann nicht heruntergestuft werden." },
+        { status: 400 },
+      );
+    }
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: params.id },
+    data: { role: newRole },
+    select: { id: true, email: true, name: true, role: true, phone: true, createdAt: true },
+  });
+
+  return NextResponse.json({ ok: true, user: updated });
+}
