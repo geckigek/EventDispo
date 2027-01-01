@@ -10,11 +10,13 @@ import { appBaseUrl } from "@/lib/app-url";
 import { loadSlotWithEvent, slotDetails, slotIsBlocked } from "@/lib/slot-context";
 import { emailAnswerButtons, emailFallbackLink, emailHelpRequest, emailNote, emailShiftCard, emailThanks, layoutEmail } from "@/lib/email-layout";
 import { sendMail } from "@/lib/mail";
+import { checkStationAge } from "@/lib/station-age";
 
 const bodySchema = z.object({
   shiftSlotId: z.string().min(1),
   volunteerIds: z.array(z.string().min(1)).min(2).max(30),
   expiresInDays: z.number().int().min(1).max(30).optional(),
+  ageConfirmed: z.boolean().optional(),
 });
 
 type Params = { params: Promise<{ id: string }> };
@@ -61,12 +63,12 @@ export async function POST(req: Request, props: Params) {
   }
 
   const uniqueVols = Array.from(new Set(parsed.data.volunteerIds));
-  for (const vid of uniqueVols) {
-    const v = await prisma.volunteer.findUnique({ where: { id: vid } });
-    if (!v) {
-      return NextResponse.json({ error: "Person nicht im Helfer-Pool" }, { status: 400 });
-    }
+  const volunteers = await prisma.volunteer.findMany({ where: { id: { in: uniqueVols } } });
+  if (volunteers.length !== uniqueVols.length) {
+    return NextResponse.json({ error: "Person nicht im Helfer-Pool" }, { status: 400 });
   }
+  const ageError = await checkStationAge(volunteers, [slot.shift.task.name], parsed.data.ageConfirmed);
+  if (ageError) return ageError;
 
   const expiresAt = addDays(new Date(), parsed.data.expiresInDays ?? 7);
   const eventName = writable.name;

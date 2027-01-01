@@ -9,6 +9,7 @@ import { appBaseUrl } from "@/lib/app-url";
 import { emailAnswerButtons, emailFallbackLink, emailHelpRequest, emailNote, emailShiftCard, emailShiftList, emailThanks, layoutEmail } from "@/lib/email-layout";
 import { sendMail } from "@/lib/mail";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
+import { checkStationAge } from "@/lib/station-age";
 
 function newToken(): string {
   return randomBytes(24).toString("hex");
@@ -72,6 +73,10 @@ export async function POST(_req: Request, props: Params) {
     include: { shift: { include: { task: { include: { area: { include: { eventDay: true } } } } } } },
   });
   slots.sort(compareSlotsByTime);
+
+  // Ein unbekanntes Alter wurde schon beim Einteilen bestätigt.
+  const ageError = await checkStationAge([volunteer], slots.map((s) => s.shift.task.name), true);
+  if (ageError) return ageError;
 
   const expiresAt = addDays(new Date(), 14);
   const batchToken = newToken();

@@ -65,6 +65,22 @@ Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die 
 
 Für die Selbstanmeldung muss das Konto mit einem Eintrag im Helfer-Pool verknüpft sein. Das geschieht automatisch, wenn beide dieselbe E-Mail-Adresse haben, sonst verknüpfst du sie unter *Administration → Benutzer*. Anmelden können sich Helfer, solange die Veranstaltung den Status „Anmeldung offen“ hat.
 
+## Stationen und Helferprofile
+
+Mit diesen Angaben findest du schneller die passende Person für eine Schicht. Sie sind freiwillig, ohne sie funktioniert die Planung wie gewohnt.
+
+1. **Stationen anlegen:** Unter *Veranstaltungen → Stationen* stehen alle Stationsnamen aus deinen Schichtplänen und Vorlagen. Übernimm sie in den Katalog und ordne gleichbedeutende Namen derselben Station zu, zum Beispiel „Theke“ und „Ausschank“. Groß- und Kleinschreibung spielt keine Rolle.
+2. **Altersgrenze setzen:** Je Station „Ab 16“ oder „Ab 18“, zum Beispiel für den Ausschank.
+3. **Profile pflegen:** Unter *Helfer → Profil* trägst du Altersstufe und Wünsche ein („Gern“ oder „Bitte nicht“). Das Alter kannst du auch für mehrere Personen auf einmal setzen: in der Liste anhaken, dann „Alter setzen“.
+
+Beim Einteilen zeigt die Personensuche im Schichtplan Wünsche und bisherige Einsätze an der Station. Als Einsatz zählt jede zugesagte Schicht an einem vergangenen Tag.
+
+**So wirkt die Altersgrenze:** Wer als zu jung eingetragen ist, lässt sich nicht einteilen oder anfragen und kann sich nicht selbst anmelden. Ist das Alter nicht bekannt, fragt EventDispo bei der Planung nach. Bereits eingeteilte Personen bleiben eingeteilt, wenn du eine Grenze nachträglich setzt. Die Altersstufe ändert sich nicht von selbst, passe sie nach einem Geburtstag an.
+
+**Andere Zeiten nach einer Absage:** Wer über den Link in einer E-Mail absagt, kann danach freiwillig angeben, an welchen Tagen und zu welchen Uhrzeiten er oder sie stattdessen Zeit hätte. Du bekommst eine E-Mail, und die Angaben stehen im Schichtplan über dem jeweiligen Tag. Klickst du dort auf einen freien Platz, schlägt EventDispo die Personen vor, deren Zeit zur ganzen Schicht passt. Die Anfrage schickst du wie gewohnt selbst ab.
+
+Altersstufe, Wünsche und Zeiten sehen nur Personen, die planen, nicht die Helfer.
+
 ## Helfer aus Excel importieren
 
 Unter *Helfer* lassen sich Personen aus einer `.xlsx`- oder `.xls`-Datei übernehmen. Gelesen wird das erste Tabellenblatt, die erste Zeile enthält die Überschriften:

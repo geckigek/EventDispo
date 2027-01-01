@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, use } from "react";
+import { AvailabilityForm } from "@/components/AvailabilityForm";
 import type { SlotDetails } from "@/lib/slot-context";
 
 type Decision = "accept" | "decline";
@@ -184,6 +185,9 @@ export default function ShiftRequestPage(props: { searchParams: Promise<{ antwor
             ? "Danke für deine Hilfe! Deine Antwort ist gespeichert."
             : "Danke, dass du Bescheid gegeben hast! Deine Antwort ist gespeichert."}
         </p>
+      )}
+      {open.length === 0 && data.shifts.some((s) => s.status === "DECLINED") && (
+        <AvailabilityForm kind="anfrage" token={token} />
       )}
     </div>
   );

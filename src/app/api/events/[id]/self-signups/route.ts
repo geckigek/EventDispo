@@ -9,6 +9,7 @@ import { sendShiftConfirmation } from "@/lib/shift-confirmation";
 import { mailHelperRejected, mailPlannerRequested } from "@/lib/shift-mails";
 import { shiftTimesOverlap } from "@/lib/shift-time-overlap";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
+import { checkStationAge, findAgeIssues } from "@/lib/station-age";
 import { volunteerHasTimeOverlapOnEventDay } from "@/lib/volunteer-shift-overlap";
 
 type Params = { params: Promise<{ id: string }> };
@@ -53,6 +54,9 @@ export async function POST(req: Request, props: Params) {
   });
   if (slots.length !== ids.length) return fail("Schichtplatz nicht gefunden", 404);
   slots.sort(compareSlotsByTime);
+
+  const tooYoung = (await findAgeIssues([volunteer], slots.map((s) => s.shift.task.name))).find((i) => i.tooYoung);
+  if (tooYoung) return fail(`„${tooYoung.station}“ ist erst ab ${tooYoung.minAge} Jahren möglich.`, 409);
 
   for (const [i, slot] of Array.from(slots.entries())) {
     const { shift } = slot;
@@ -116,6 +120,7 @@ export async function POST(req: Request, props: Params) {
 const patchSchema = z.object({
   requestIds: z.array(z.string().min(1)).min(1).max(200),
   approve: z.boolean(),
+  ageConfirmed: z.boolean().optional(),
 });
 
 /** Planung sagt Anfragen zu oder ab. Jede Person bekommt eine gemeinsame Mail für alle Schichten. */
@@ -140,6 +145,13 @@ export async function PATCH(req: Request, props: Params) {
   });
   if (requests.length === 0) return fail("Anfrage ist nicht mehr offen", 410);
   requests.sort((a, b) => compareSlotsByTime(a.shiftSlot, b.shiftSlot));
+
+  if (approve) {
+    for (const r of requests) {
+      const ageError = await checkStationAge([r.volunteer], [r.shiftSlot.shift.task.name], parsed.data.ageConfirmed);
+      if (ageError) return ageError;
+    }
+  }
 
   const decided = new Map<string, typeof requests>();
   let outdated = 0;

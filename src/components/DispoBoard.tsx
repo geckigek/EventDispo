@@ -4,6 +4,9 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { AssignmentStatus, DayDispositionKind, ShiftKind } from "@prisma/client";
 import { ScheduleAreas } from "@/components/ScheduleAreas";
+import { sendWithAgeConfirm } from "@/lib/age-confirm";
+import { windowCoversShift, windowLabel } from "@/lib/availability";
+import type { PlanningInfo } from "@/lib/planning-info";
 import { shiftDisplayLabel } from "@/lib/shift-display";
 import { isShiftOpenForSelfSignup } from "@/lib/self-signup-policy";
 import { assignmentReservesShiftTime, shiftTimesOverlap } from "@/lib/shift-time-overlap";
@@ -72,17 +75,34 @@ export type SelectedShift = {
 
 const PICKER_MAX_RESULTS = 3;
 
-function findShiftForSlot(day: DayPayload, slotId: string): Shift | null {
+function findSlotPlace(day: DayPayload, slotId: string): { task: Task; shift: Shift } | null {
   for (const area of day.areas) {
     for (const task of area.tasks) {
       for (const shift of task.shifts) {
-        for (const slot of shift.slots) {
-          if (slot.id === slotId) return shift;
-        }
+        if (shift.slots.some((slot) => slot.id === slotId)) return { task, shift };
       }
     }
   }
   return null;
+}
+
+type Hint = { text: string; tone: "good" | "warn" };
+
+/** Was bei dieser Person für oder gegen die Station spricht. */
+function personHints(planning: PlanningInfo | null, taskId: string, volunteerId: string): Hint[] {
+  const station = planning?.stationByTask[taskId];
+  if (!station) return [];
+  const p = planning.people[volunteerId];
+  const hints: Hint[] = [];
+  if (station.minAge) {
+    if (p?.age == null) hints.push({ text: "Alter nicht bekannt", tone: "warn" });
+    else if (p.age < station.minAge) hints.push({ text: `erst ab ${station.minAge} Jahren`, tone: "warn" });
+  }
+  if (p?.dislikes.includes(station.id)) hints.push({ text: "möchte hier nicht", tone: "warn" });
+  if (p?.likes.includes(station.id)) hints.push({ text: "gern hier", tone: "good" });
+  const served = p?.served[station.id];
+  if (served) hints.push({ text: `schon ${served}× hier`, tone: "good" });
+  return hints;
 }
 
 function volunteerHasOverlappingAssignmentOnDay(
@@ -328,6 +348,7 @@ function AssignPickerPopover({
   search,
   onSearchChange,
   results,
+  hintsFor,
   assignedIds,
   onPick,
   onClose,
@@ -336,7 +357,9 @@ function AssignPickerPopover({
   anchor: { x: number; y: number } | null;
   search: string;
   onSearchChange: (v: string) => void;
+  /** Ohne Suchbegriff: Personen, die für diese Zeit Hilfe angeboten haben */
   results: Volunteer[];
+  hintsFor: (volunteerId: string) => Hint[];
   assignedIds: Set<string>;
   onPick: (volunteerId: string) => void;
   onClose: () => void;
@@ -371,7 +394,7 @@ function AssignPickerPopover({
 
   const w = 280;
   const left = Math.max(8, Math.min(anchor.x, window.innerWidth - w - 8));
-  const top = Math.max(8, anchor.y + 6);
+  const top = Math.max(8, Math.min(anchor.y + 6, window.innerHeight - 340));
 
   return createPortal(
     <div
@@ -391,7 +414,9 @@ function AssignPickerPopover({
         className="mt-2 w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
         autoComplete="off"
       />
-      <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">Max. {PICKER_MAX_RESULTS} Treffer</p>
+      <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+        {!search.trim() && results.length > 0 ? "Können zu dieser Zeit:" : `Max. ${PICKER_MAX_RESULTS} Treffer`}
+      </p>
       <ul className="mt-2 max-h-40 overflow-y-auto">
         {results.map((v) => (
           <li key={v.id}>
@@ -405,6 +430,16 @@ function AssignPickerPopover({
                 <span className="ml-1 text-[10px] text-amber-700 dark:text-amber-300">(schon eingeplant)</span>
               )}
               <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{v.email}</span>
+              {hintsFor(v.id).map((h) => (
+                <span
+                  key={h.text}
+                  className={`mr-2 text-xs font-medium ${
+                    h.tone === "good" ? "text-emerald-700 dark:text-emerald-300" : "text-amber-800 dark:text-amber-300"
+                  }`}
+                >
+                  {h.text}
+                </span>
+              ))}
             </button>
           </li>
         ))}
@@ -412,7 +447,7 @@ function AssignPickerPopover({
       {search.trim() && results.length === 0 && (
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Keine Treffer.</p>
       )}
-      {!search.trim() && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Suchbegriff eingeben.</p>}
+      {!search.trim() && results.length === 0 && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Suchbegriff eingeben.</p>}
     </div>,
     document.body,
   );
@@ -445,6 +480,7 @@ export function DispoBoard({
   const [declinedBySlot, setDeclinedBySlot] = useState<Record<string, string[]>>({});
   const [shiftRequestSlotId, setShiftRequestSlotId] = useState<string | null>(null);
   const [unsentByVolunteer, setUnsentByVolunteer] = useState<Record<string, number>>({});
+  const [planning, setPlanning] = useState<PlanningInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [pickerSlotId, setPickerSlotId] = useState<string | null>(null);
   const [pickerAnchor, setPickerAnchor] = useState<{ x: number; y: number } | null>(null);
@@ -464,6 +500,7 @@ export function DispoBoard({
     setRoster(data.roster ?? []);
     setDeclinedBySlot(data.declinedBySlot ?? {});
     setUnsentByVolunteer(data.unsentByVolunteer ?? {});
+    setPlanning(data.planning ?? null);
     setLoading(false);
   }, [eventId, eventDayId]);
 
@@ -487,12 +524,25 @@ export function DispoBoard({
     return ids;
   }, [day]);
 
+  const pickerPlace = useMemo(
+    () => (day && pickerSlotId ? findSlotPlace(day, pickerSlotId) : null),
+    [day, pickerSlotId],
+  );
+
   const pickerResults = useMemo(() => {
-    return roster
-      .map((r) => r.volunteer)
-      .filter((v) => rosterMatchesQuery(v, assignSearch))
-      .slice(0, PICKER_MAX_RESULTS);
-  }, [roster, assignSearch]);
+    const volunteers = roster.map((r) => r.volunteer);
+    if (assignSearch.trim()) {
+      return volunteers.filter((v) => rosterMatchesQuery(v, assignSearch)).slice(0, PICKER_MAX_RESULTS);
+    }
+    if (!day || !pickerSlotId || !pickerPlace) return [];
+    const { shift } = pickerPlace;
+    const available = new Set(
+      planning?.availability.filter((a) => windowCoversShift(a, shift)).map((a) => a.volunteerId),
+    );
+    return volunteers.filter(
+      (v) => available.has(v.id) && !volunteerHasOverlappingAssignmentOnDay(day, pickerSlotId, shift, v.id),
+    );
+  }, [roster, assignSearch, day, pickerSlotId, pickerPlace, planning]);
 
   const visibleAreas = useMemo(() => {
     if (!day?.areas?.length) return [];
@@ -510,7 +560,7 @@ export function DispoBoard({
   const assign = useCallback(
     async (slotId: string, volunteerId: string | null) => {
       if (volunteerId && day) {
-        const shift = findShiftForSlot(day, slotId);
+        const shift = findSlotPlace(day, slotId)?.shift;
         if (
           shift &&
           volunteerHasOverlappingAssignmentOnDay(day, slotId, shift, volunteerId)
@@ -521,15 +571,10 @@ export function DispoBoard({
           return;
         }
       }
-      const r = await fetch(`/api/slots/${slotId}/assignment`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ volunteerId }),
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) {
-        alert((data as { error?: string }).error ?? "Zuweisung fehlgeschlagen.");
+      const { ok, data } = await sendWithAgeConfirm(`/api/slots/${slotId}/assignment`, "PATCH", { volunteerId });
+      if (data.cancelled) return;
+      if (!ok) {
+        alert(data.error ?? "Zuweisung fehlgeschlagen.");
         return;
       }
       closePicker();
@@ -622,10 +667,26 @@ export function DispoBoard({
         search={assignSearch}
         onSearchChange={setAssignSearch}
         results={pickerResults}
+        hintsFor={(id) => (pickerPlace ? personHints(planning, pickerPlace.task.id, id) : [])}
         assignedIds={assignedIds}
         onPick={handlePickVolunteer}
         onClose={closePicker}
       />
+
+      {planning && planning.availability.length > 0 && (
+        <section className="mb-6 border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
+          <h2 className="font-semibold">Haben abgesagt, hätten an diesem Tag aber Zeit</h2>
+          <ul className="mt-2 space-y-1">
+            {planning.availability.map((a) => (
+              <li key={a.volunteerId} className="break-words">
+                <strong className="font-medium">{a.name}</strong>: {windowLabel(a)}
+                {a.note && `, „${a.note}“`}
+                {assignedIds.has(a.volunteerId) && " (schon eingeplant)"}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <ScheduleAreas
         areas={visibleAreas}

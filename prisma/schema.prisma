@@ -148,8 +148,68 @@ model Volunteer {
   competingInvites  SlotCompetingInvite[]
   selfSignups       SelfSignupRequest[]
   cancelLinks       AssignmentCancelLink[]
+  profile           VolunteerProfile?
+  stationWishes     VolunteerStationWish[]
+  availabilities    EventAvailability[]
 
   @@unique([email])
+}
+
+/// Angaben nur für die Planung. Eigene Tabelle, damit sie nicht mit den Helferdaten in Schichtplänen landen.
+model VolunteerProfile {
+  volunteerId String    @id
+  volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  /// 0 = unter 16, 16 = 16 oder 17, 18 = volljährig; null = nicht bekannt
+  age         Int?
+  updatedAt   DateTime  @updatedAt
+}
+
+/// Station im Katalog; gilt für alle Veranstaltungen
+model Station {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  /// 16 oder 18; null = ohne Altersgrenze
+  minAge    Int?
+  createdAt DateTime @default(now())
+
+  names  StationName[]
+  wishes VolunteerStationWish[]
+}
+
+/// Ordnet die Stationsnamen aus den Schichtplänen dem Katalog zu
+model StationName {
+  /// Normalisierter Name, siehe src/lib/stations.ts
+  key       String  @id
+  label     String
+  stationId String
+  station   Station @relation(fields: [stationId], references: [id], onDelete: Cascade)
+}
+
+model VolunteerStationWish {
+  volunteerId String
+  volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  stationId   String
+  station     Station   @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  /// true = gern, false = bitte nicht
+  likes       Boolean
+
+  @@id([volunteerId, stationId])
+}
+
+/// Nach einer Absage angegeben: Dann hätte die Person an diesem Tag Zeit
+model EventAvailability {
+  id          String    @id @default(cuid())
+  eventDayId  String
+  eventDay    EventDay  @relation(fields: [eventDayId], references: [id], onDelete: Cascade)
+  volunteerId String
+  volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+  /// null = ab Beginn bzw. bis Ende des Tages
+  fromTime    String?
+  toTime      String?
+  note        String?
+  createdAt   DateTime  @default(now())
+
+  @@unique([eventDayId, volunteerId])
 }
 
 model Event {
@@ -197,7 +257,8 @@ model EventDay {
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
 
-  areas DispositionArea[]
+  areas          DispositionArea[]
+  availabilities EventAvailability[]
 
   @@unique([eventId, date])
 }

@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { AvailabilityForm } from "@/components/AvailabilityForm";
 import type { SlotDetails } from "@/lib/slot-context";
 
 type State = "active" | "cancelled" | "changed" | "past";
@@ -115,6 +116,7 @@ export default function CancelShiftPage() {
           {STATE_TEXT[data.state]}
         </p>
       )}
+      {data.state === "cancelled" && <AvailabilityForm kind="absage" token={token} />}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { AssignmentStatus, CompetingInviteStatus, OfferBundleStatus } from "@pri
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canReadEvent, getWritableEvent } from "@/lib/event-access";
+import { loadPlanningInfo } from "@/lib/planning-info";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -110,5 +111,8 @@ export async function GET(req: Request, props: Params) {
     }
   }
 
-  return NextResponse.json({ day, roster, declinedBySlot, unsentByVolunteer });
+  const taskNames = day.areas.flatMap((a) => a.tasks.map((t) => ({ id: t.id, name: t.name })));
+  const planning = canWrite ? await loadPlanningInfo(eventDayId, taskNames) : null;
+
+  return NextResponse.json({ day, roster, declinedBySlot, unsentByVolunteer, planning });
 }

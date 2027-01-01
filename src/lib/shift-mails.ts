@@ -26,9 +26,8 @@ async function trySend(mail: Parameters<typeof sendMail>[0]): Promise<boolean> {
 async function mailPlanner(
   eventId: string,
   build: (eventName: string) => { subject: string; title: string; text: string; button: string },
-  shifts: SlotDetails[],
+  content: string,
 ): Promise<boolean> {
-  if (shifts.length === 0) return true;
   const event = await prisma.event.findUnique({
     where: { id: eventId },
     select: { name: true, createdBy: { select: { name: true, email: true } } },
@@ -38,7 +37,7 @@ async function mailPlanner(
   const inner = `
     <p>Hallo ${escapeHtml(event.createdBy.name)},</p>
     <p>${text}</p>
-    ${emailShiftList(shifts)}
+    ${content}
     ${schedule(eventId, button)}
   `;
   return trySend({ to: event.createdBy.email, subject, html: layoutEmail(inner, title) });
@@ -56,7 +55,22 @@ export function mailPlannerRequested(eventId: string, volunteerName: string, shi
       } übernehmen. Bitte sag zu oder lehne ab:`,
       button: many ? "Anfragen ansehen" : "Anfrage ansehen",
     }),
-    shifts,
+    emailShiftList(shifts),
+  );
+}
+
+/** Nach einer Absage hat die Person angegeben, wann sie stattdessen helfen könnte. */
+export function mailPlannerAvailable(eventId: string, volunteerName: string, times: string[], note: string | null) {
+  return mailPlanner(
+    eventId,
+    (eventName) => ({
+      subject: `${eventName}: ${volunteerName} kann zu anderen Zeiten`,
+      title: "Andere Zeiten möglich",
+      text: `<strong>${escapeHtml(volunteerName)}</strong> hat abgesagt, könnte bei <strong>${escapeHtml(eventName)}</strong> aber zu diesen Zeiten helfen:`,
+      button: "Schichtplan öffnen",
+    }),
+    `<ul>${times.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>
+    ${note ? `<p>Bemerkung: ${escapeHtml(note).replace(/\r?\n/g, "<br/>")}</p>` : ""}`,
   );
 }
 
@@ -72,7 +86,7 @@ export function mailPlannerDeclined(eventId: string, volunteerName: string, shif
       }:`,
       button: "Schichtplan öffnen",
     }),
-    shifts,
+    emailShiftList(shifts),
   );
 }
 

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { DayDispositionKind } from "@prisma/client";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
+import { sendWithAgeConfirm } from "@/lib/age-confirm";
 import { DispoBoard, type SelectedShift } from "@/components/DispoBoard";
 import type { EventPayload, PendingSu } from "../types";
 
@@ -79,17 +80,12 @@ export default function EventSchichtplanClient({
     setBusy(true);
     setSignupMsg(null);
     try {
-      const r = await fetch(`/api/events/${event.id}/self-signups`, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(body),
-      });
-      const data = await r.json().catch(() => ({}));
-      if (!r.ok) setSignupMsg(data.error ?? "Aktion fehlgeschlagen.");
+      const { ok, data } = await sendWithAgeConfirm(`/api/events/${event.id}/self-signups`, method, body);
+      if (data.cancelled) return null;
+      if (!ok) setSignupMsg(String(data.error ?? "Aktion fehlgeschlagen."));
       setBoardVersion((v) => v + 1);
       router.refresh();
-      return r.ok ? data : null;
+      return ok ? data : null;
     } catch {
       setSignupMsg("Server nicht erreichbar. Bitte versuche es erneut.");
       return null;

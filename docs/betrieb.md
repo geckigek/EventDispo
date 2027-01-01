@@ -175,7 +175,7 @@ Gib ein neues Passwort immer auf sicherem Weg weiter und bitte die Person, es gl
 - **Starke Passwörter verwenden,** vor allem für Administratoren. Nach 10 Fehlversuchen für ein Konto sperrt EventDispo weitere Versuche von derselben Adresse für bis zu 15 Minuten (ab Version 0.4).
 - **Wenige Administratoren:** Für die Planung genügen die Rollen Eventplaner und Event-Admin.
 - **Öffentliche Links:** Wer den öffentlichen Link zum Schichtplan hat, sieht die Namen der Eingeteilten. Gib ihn nur an die weiter, die ihn brauchen.
-- **Datenschutz:** EventDispo speichert Namen, E-Mail-Adressen, Telefonnummern und Einsätze. Der Verein ist dafür verantwortlich. Kläre, wen du darüber informieren musst und wann Daten gelöscht werden.
+- **Datenschutz:** EventDispo speichert Namen, E-Mail-Adressen, Telefonnummern und Einsätze, auf Wunsch auch Altersstufe, Stationswünsche und mögliche Zeiten. Beim Löschen einer Person aus dem Helfer-Pool werden diese Angaben mit gelöscht. Der Verein ist dafür verantwortlich. Kläre, wen du darüber informieren musst und wann Daten gelöscht werden.
 
 ## Deinstallieren
 

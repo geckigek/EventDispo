@@ -10,6 +10,7 @@ Personaldisposition und Schichtplanung für Vereinsveranstaltungen: Schichten pl
 - **Anfragen per E-Mail:** Helfer sagen über einen Link zu oder ab und brauchen dafür kein Konto
 - **Selbstanmeldung** für Helfer mit Konto, mit Freigabe durch die Planung
 - **Helfer-Pool** für alle Veranstaltungen, mit Import aus Excel
+- **Stationen und Profile:** Altersgrenzen, Wünsche und bisherige Einsätze helfen beim Einteilen
 - **Vorlagen** für wiederkehrende Veranstaltungen
 - **Freigabe und Rundmail:** öffentlicher Link zum Plan und E-Mail an alle Eingeteilten
 - **Rollen und Rechte** für Administration, Planung und Helfer

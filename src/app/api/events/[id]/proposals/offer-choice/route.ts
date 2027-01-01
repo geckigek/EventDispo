@@ -9,11 +9,13 @@ import { appBaseUrl } from "@/lib/app-url";
 import { compareSlotsByTime, loadSlotWithEvent, slotDetails, slotIsBlocked } from "@/lib/slot-context";
 import { emailAnswerButtons, emailFallbackLink, emailHelpRequest, emailNote, emailShiftList, emailThanks, layoutEmail } from "@/lib/email-layout";
 import { sendMail } from "@/lib/mail";
+import { checkStationAge } from "@/lib/station-age";
 
 const bodySchema = z.object({
   volunteerId: z.string().min(1),
   shiftSlotIds: z.array(z.string().min(1)).min(2).max(20),
   expiresInDays: z.number().int().min(1).max(60).optional(),
+  ageConfirmed: z.boolean().optional(),
 });
 
 type Params = { params: Promise<{ id: string }> };
@@ -66,6 +68,9 @@ export async function POST(req: Request, props: Params) {
   }
 
   slots.sort(compareSlotsByTime);
+
+  const ageError = await checkStationAge([vol], slots.map((s) => s.shift.task.name), parsed.data.ageConfirmed);
+  if (ageError) return ageError;
 
   const expiresAt = addDays(new Date(), parsed.data.expiresInDays ?? 14);
 

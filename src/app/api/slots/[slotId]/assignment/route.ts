@@ -6,11 +6,14 @@ import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
 import { mailHelperRejected } from "@/lib/shift-mails";
 import { slotDetails } from "@/lib/slot-context";
+import { checkStationAge } from "@/lib/station-age";
 import { volunteerHasTimeOverlapOnEventDay } from "@/lib/volunteer-shift-overlap";
 
 const patchSchema = z.object({
   volunteerId: z.string().min(1).nullable(),
   note: z.string().max(500).nullable().optional(),
+  /** Trotz unbekanntem Alter auf einer Station mit Altersgrenze einteilen */
+  ageConfirmed: z.boolean().optional(),
 });
 
 type Params = { params: Promise<{ slotId: string }> };
@@ -82,6 +85,11 @@ export async function PATCH(req: Request, props: Params) {
         },
         { status: 409 },
       );
+    }
+
+    if (nextVid !== prevVid) {
+      const ageError = await checkStationAge([vol], [targetShift.task.name], parsed.data.ageConfirmed);
+      if (ageError) return ageError;
     }
   }
 

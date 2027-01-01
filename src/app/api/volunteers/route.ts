@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AppPermission, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { ageSchema } from "@/lib/age";
 import { getAppSession } from "@/lib/api-session";
 import { roleHasPermission } from "@/lib/permissions";
 import { deleteVolunteers } from "@/lib/volunteer-delete";
@@ -27,12 +28,15 @@ export async function GET() {
   const [volunteers, total] = await Promise.all([
     prisma.volunteer.findMany({
       orderBy: { fullName: "asc" },
-      select: { id: true, fullName: true, email: true, phone: true },
+      select: { id: true, fullName: true, email: true, phone: true, profile: { select: { age: true } } },
     }),
     prisma.volunteer.count(),
   ]);
 
-  return NextResponse.json({ volunteers, total });
+  return NextResponse.json({
+    volunteers: volunteers.map(({ profile, ...v }) => ({ ...v, age: profile?.age ?? null })),
+    total,
+  });
 }
 
 export async function POST(req: Request) {
@@ -86,6 +90,35 @@ export async function POST(req: Request) {
     }
     throw e;
   }
+}
+
+const ageUpdateSchema = z.object({ ids: z.array(z.string().min(1)).min(1).max(5000), age: ageSchema });
+
+/** Setzt die Altersangabe für mehrere Personen auf einmal. */
+export async function PATCH(req: Request) {
+  const session = await getAppSession();
+  if (!session.user) {
+    return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
+  }
+  if (!(await roleHasPermission(session.user.role, AppPermission.VOLUNTEERS_POOL_MANAGE))) {
+    return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
+  }
+  const parsed = ageUpdateSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Ungültige Daten" }, { status: 400 });
+  }
+  const { age } = parsed.data;
+
+  const count = await prisma.$transaction(async (tx) => {
+    const found = await tx.volunteer.findMany({ where: { id: { in: parsed.data.ids } }, select: { id: true } });
+    const ids = found.map((v) => v.id);
+    await tx.volunteerProfile.createMany({ data: ids.map((volunteerId) => ({ volunteerId })), skipDuplicates: true });
+    await tx.volunteerProfile.updateMany({ where: { volunteerId: { in: ids } }, data: { age } });
+    return ids.length;
+  });
+  return NextResponse.json({
+    message: count === 1 ? "Alter für 1 Person gespeichert." : `Alter für ${count} Personen gespeichert.`,
+  });
 }
 
 const deleteSchema = z.object({

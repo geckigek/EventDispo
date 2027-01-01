@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, use } from "react";
+import { AvailabilityForm } from "@/components/AvailabilityForm";
 import type { SlotDetails } from "@/lib/slot-context";
 
 type Option = { shiftSlotId: string; slot: SlotDetails; stillAvailable: boolean };
@@ -98,6 +99,7 @@ export default function OfferChoicePage(props: { searchParams: Promise<{ antwort
             : "Danke, deine Schichtwahl ist gespeichert!"}
         </p>
       )}
+      {data.status === "CANCELLED" && <AvailabilityForm kind="vorschlag" token={token} />}
 
       {data.expired && !data.resolved && (
         <p className="mt-4 rounded-lg bg-amber-50 p-4 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">Dieser Link ist abgelaufen.</p>

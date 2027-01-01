@@ -4,6 +4,7 @@ import { EventLifecycleStatus } from "@prisma/client";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useEffect, useState } from "react";
+import { sendWithAgeConfirm } from "@/lib/age-confirm";
 import { EVENT_LIFECYCLE_LABELS } from "@/lib/event-lifecycle";
 import type { EventPayload, RosterVol } from "../types";
 
@@ -43,15 +44,13 @@ export default function EventEmailProposalsClient({
       setMsg("Schichtwahl: eine Person und mindestens zwei Schichtplätze wählen.");
       return;
     }
-    const r = await fetch(`/api/events/${event.id}/proposals/offer-choice`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ volunteerId: offerVolunteerId, shiftSlotIds: offerSlotIds }),
+    const { ok, data } = await sendWithAgeConfirm(`/api/events/${event.id}/proposals/offer-choice`, "POST", {
+      volunteerId: offerVolunteerId,
+      shiftSlotIds: offerSlotIds,
     });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      setMsg(data.error ?? "Versand fehlgeschlagen.");
+    if (data.cancelled) return;
+    if (!ok) {
+      setMsg(String(data.error ?? "Versand fehlgeschlagen."));
       return;
     }
     setMsg("Schichtwahl-E-Mail wurde versendet (siehe SMTP / Konsole).");
@@ -62,15 +61,13 @@ export default function EventEmailProposalsClient({
       setMsg("Konkurrierend: einen Platz und mindestens zwei Personen wählen.");
       return;
     }
-    const r = await fetch(`/api/events/${event.id}/proposals/competing`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ shiftSlotId: compSlotId, volunteerIds: compVolIds }),
+    const { ok, data } = await sendWithAgeConfirm(`/api/events/${event.id}/proposals/competing`, "POST", {
+      shiftSlotId: compSlotId,
+      volunteerIds: compVolIds,
     });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      setMsg(data.error ?? "Versand fehlgeschlagen.");
+    if (data.cancelled) return;
+    if (!ok) {
+      setMsg(String(data.error ?? "Versand fehlgeschlagen."));
       return;
     }
     setMsg(`Konkurrierende Einladungen versendet (${data.sent ?? 0} Mails).`);

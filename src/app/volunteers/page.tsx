@@ -3,10 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { linkButton } from "@/components/structure/styles";
+import { inputClass as structureInput, linkButton } from "@/components/structure/styles";
+import { AGE_LABELS } from "@/lib/age";
 import { DeleteVolunteersDialog } from "./DeleteVolunteersDialog";
+import { VolunteerProfileDialog } from "./VolunteerProfileDialog";
 
-type Vol = { id: string; fullName: string; email: string; phone: string | null };
+type Vol = { id: string; fullName: string; email: string; phone: string | null; age: number | null };
 
 const inputClass =
   "mt-1 w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500 dark:focus:ring-sky-500";
@@ -35,6 +37,7 @@ export default function VolunteersPage() {
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [deleting, setDeleting] = useState<Vol[] | null>(null);
+  const [profileOf, setProfileOf] = useState<Vol | null>(null);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/volunteers", { credentials: "include" });
@@ -96,6 +99,19 @@ export default function VolunteersPage() {
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  }
+
+  async function setAgeForSelection(value: string) {
+    setMsg(null);
+    const r = await fetch("/api/volunteers", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: selectedVols.map((v) => v.id), age: value === "unknown" ? null : Number(value) }),
+    }).catch(() => null);
+    const data = await r?.json().catch(() => null);
+    setMsg((r?.ok ? data?.message : data?.error) ?? "Speichern fehlgeschlagen.");
+    if (r?.ok) setSelected(new Set());
+    await load();
   }
 
   function closeEdit() {
@@ -194,13 +210,27 @@ export default function VolunteersPage() {
                 <div className="mt-3 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                   {selectedVols.length === 0 ? (
                     <p className="text-slate-600 dark:text-slate-400">
-                      Zum gemeinsamen Löschen Personen in der Liste anhaken.
+                      Zum gemeinsamen Bearbeiten Personen in der Liste anhaken.
                     </p>
                   ) : (
                     <>
                       <p role="status" className="font-medium text-slate-900 dark:text-slate-100">
                         {selectedVols.length} ausgewählt
                       </p>
+                      <select
+                        aria-label="Alter für Auswahl setzen"
+                        className={`${structureInput} !w-44`}
+                        value=""
+                        onChange={(e) => void setAgeForSelection(e.target.value)}
+                      >
+                        <option value="">Alter setzen …</option>
+                        {Object.entries(AGE_LABELS).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                        <option value="unknown">Nicht bekannt</option>
+                      </select>
                       <button
                         type="button"
                         onClick={() => setDeleting(selectedVols)}
@@ -256,9 +286,18 @@ export default function VolunteersPage() {
                           <span className="block font-medium text-slate-900 dark:text-slate-100">{v.fullName}</span>
                           <span className="block">{v.email}</span>
                           {v.phone && <span className="block">{v.phone}</span>}
+                          {v.age !== null && <span className="block">Alter: {AGE_LABELS[v.age]}</span>}
                         </td>
                         {canManage && (
-                          <td className="whitespace-nowrap px-3 py-1">
+                          <td className="px-3 py-1 sm:whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => setProfileOf(v)}
+                              aria-label={`Profil von ${v.fullName}`}
+                              className="mr-4 text-sm font-medium text-brand-blue hover:underline dark:text-sky-400 dark:hover:text-sky-300"
+                            >
+                              Profil
+                            </button>
                             <button
                               type="button"
                               onClick={() => openEdit(v)}
@@ -362,6 +401,18 @@ export default function VolunteersPage() {
               </div>
             )}
           </div>
+
+          {profileOf && (
+            <VolunteerProfileDialog
+              volunteer={profileOf}
+              onClose={() => setProfileOf(null)}
+              onSaved={(message) => {
+                setProfileOf(null);
+                setMsg(message);
+                void load();
+              }}
+            />
+          )}
 
           {deleting && (
             <DeleteVolunteersDialog

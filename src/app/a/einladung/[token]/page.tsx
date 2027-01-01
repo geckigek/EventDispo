@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, use } from "react";
+import { AvailabilityForm } from "@/components/AvailabilityForm";
 import type { SlotDetails } from "@/lib/slot-context";
 
 export default function CompetingInvitePage(props: { searchParams: Promise<{ antwort?: string }> }) {
@@ -132,6 +133,7 @@ export default function CompetingInvitePage(props: { searchParams: Promise<{ ant
               : "Diese Einladung ist nicht mehr aktiv."}
         </p>
       )}
+      {declined && <AvailabilityForm kind="einladung" token={token} />}
 
       {!alreadyHandled && !data.expired && (
         <div className={`mt-8 flex gap-3 ${prefersDecline ? "flex-col-reverse" : "flex-col"}`}>
