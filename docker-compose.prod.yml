@@ -1,7 +1,7 @@
 # Betrieb mit fertigem Image. Werte kommen aus der Datei .env daneben (siehe README).
 services:
   app:
-    image: ${EVENTDISPO_IMAGE:-geckigek/eventdispo:latest}
+    image: ${EVENTDISPO_IMAGE:-geckii/eventdispo:latest}
     restart: unless-stopped
     depends_on:
       db:
