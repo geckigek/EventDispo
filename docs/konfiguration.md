@@ -81,6 +81,20 @@ Beim Einteilen zeigt die Personensuche im Schichtplan Wünsche und bisherige Ein
 
 Altersstufe, Wünsche und Zeiten sehen nur Personen, die planen, nicht die Helfer.
 
+## Plan vorschlagen lassen
+
+Im Schichtplan sucht „Plan vorschlagen“ für die freien Plätze des gewählten Tages passende Personen aus dem Helfer-Pool. Hast du einen Bereich ausgewählt, gilt der Vorschlag nur für diesen. Du kannst jede Person im Vorschlag austauschen oder den Platz frei lassen. Erst mit „In den Plan übernehmen“ wird gespeichert, und auch dann geht noch keine E-Mail raus: Die Anfragen schickst du selbst ab.
+
+**Nicht vorgeschlagen wird**, wer
+
+- zur selben Zeit schon eine Schicht oder eine offene Anfrage bei dieser Veranstaltung hat,
+- für die Station zu jung ist oder dessen Alter bei einer Station mit Altersgrenze nicht bekannt ist,
+- für diese Schicht oder Uhrzeit abgesagt hat. Hat die Person danach andere Zeiten angegeben, gelten nur diese.
+
+**Bevorzugt wird** in dieser Reihenfolge, wer die Zeit selbst angeboten hat, gern an der Station ist oder dort schon eingesetzt war. Bei gleicher Eignung kommt zuerst dran, wer bei dieser Veranstaltung weniger Schichten hat. Wer „Bitte nicht“ angegeben hat, wird nur vorgeschlagen, wenn sonst niemand bleibt. Eine Höchstzahl an Schichten gibt es nicht.
+
+Ausgenommen sind Plätze mit offener Anfrage und die Bereiche „Allgemeiner Aufbau“ und „Allgemeiner Abbau“, die für die Selbstanmeldung gedacht sind. Der Vorschlag entsteht auf deinem Server nach festen Regeln, ohne KI und ohne Daten nach außen zu geben.
+
 ## Mündliche Zusagen eintragen
 
 Wer persönlich oder am Telefon zugesagt hat, braucht keine Anfrage per E-Mail: Klicke im Schichtplan auf den Platz, wähle die Person aus und dann „Zusage eintragen“. Auf Wunsch geht eine Bestätigung mit Absage-Link per E-Mail raus. Das geht auch, wenn die Anfrage schon verschickt ist und die Antwort am Telefon kommt. Die Person muss im Helfer-Pool stehen.

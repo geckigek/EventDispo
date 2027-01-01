@@ -4,9 +4,11 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { AssignmentStatus, DayDispositionKind, ShiftKind } from "@prisma/client";
 import { ConfirmShiftDialog } from "@/components/ConfirmShiftDialog";
+import { PlanSuggestionDialog } from "@/components/PlanSuggestionDialog";
 import { ScheduleAreas } from "@/components/ScheduleAreas";
 import { sendWithAgeConfirm } from "@/lib/age-confirm";
 import { windowCoversShift, windowLabel } from "@/lib/availability";
+import { personHints, type Hint } from "@/lib/person-hints";
 import type { PlanningInfo } from "@/lib/planning-info";
 import { shiftDisplayLabel } from "@/lib/shift-display";
 import { isShiftOpenForSelfSignup } from "@/lib/self-signup-policy";
@@ -86,25 +88,6 @@ function findSlotPlace(day: DayPayload, slotId: string): { task: Task; shift: Sh
     }
   }
   return null;
-}
-
-type Hint = { text: string; tone: "good" | "warn" };
-
-/** Was bei dieser Person für oder gegen die Station spricht. */
-function personHints(planning: PlanningInfo | null, taskId: string, volunteerId: string): Hint[] {
-  const station = planning?.stationByTask[taskId];
-  if (!station) return [];
-  const p = planning.people[volunteerId];
-  const hints: Hint[] = [];
-  if (station.minAge) {
-    if (p?.age == null) hints.push({ text: "Alter nicht bekannt", tone: "warn" });
-    else if (p.age < station.minAge) hints.push({ text: `erst ab ${station.minAge} Jahren`, tone: "warn" });
-  }
-  if (p?.dislikes.includes(station.id)) hints.push({ text: "möchte hier nicht", tone: "warn" });
-  if (p?.likes.includes(station.id)) hints.push({ text: "gern hier", tone: "good" });
-  const served = p?.served[station.id];
-  if (served) hints.push({ text: `schon ${served}× hier`, tone: "good" });
-  return hints;
 }
 
 function volunteerHasOverlappingAssignmentOnDay(
@@ -497,6 +480,8 @@ export function DispoBoard({
   const [pickerAnchor, setPickerAnchor] = useState<{ x: number; y: number } | null>(null);
   const [assignSearch, setAssignSearch] = useState("");
   const [confirming, setConfirming] = useState<{ slotId: string; volunteer: Volunteer; shift: string } | null>(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const [planMsg, setPlanMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -562,6 +547,10 @@ export function DispoBoard({
     const want = String(areaIdFilter);
     return day.areas.filter((a) => String(a.id) === want);
   }, [day, areaIdFilter]);
+
+  const hasFreeSlots = visibleAreas.some((a) =>
+    a.tasks.some((t) => t.shifts.some((s) => s.slots.some((slot) => !slot.isClosed && !slot.assignment?.volunteerId))),
+  );
 
   const closePicker = useCallback(() => {
     setPickerSlotId(null);
@@ -671,15 +660,30 @@ export function DispoBoard({
     );
   }
 
+  const isPast = day.date.slice(0, 10) < new Intl.DateTimeFormat("sv-SE").format(new Date());
+
   return (
     <div className="mt-2 min-h-[min(70vh,720px)] w-full">
       {confirming && (
         <ConfirmShiftDialog
           {...confirming}
-          canMail={day.date.slice(0, 10) >= new Intl.DateTimeFormat("sv-SE").format(new Date())}
+          canMail={!isPast}
           onClose={() => setConfirming(null)}
           onSaved={() => {
             setConfirming(null);
+            void load();
+          }}
+        />
+      )}
+      {suggesting && (
+        <PlanSuggestionDialog
+          eventId={eventId}
+          eventDayId={eventDayId}
+          areaId={areaIdFilter || null}
+          onClose={() => setSuggesting(false)}
+          onSaved={(message) => {
+            setSuggesting(false);
+            setPlanMsg(message);
             void load();
           }}
         />
@@ -695,6 +699,29 @@ export function DispoBoard({
         onPick={handlePickVolunteer}
         onClose={closePicker}
       />
+
+      {canWrite && !isPast && hasFreeSlots && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="button"
+            className="btn-primary h-10"
+            onClick={() => {
+              setPlanMsg(null);
+              setSuggesting(true);
+            }}
+          >
+            Plan vorschlagen
+          </button>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            Sucht passende Personen für die freien Plätze. Du entscheidest, was übernommen wird.
+          </p>
+        </div>
+      )}
+      {planMsg && (
+        <p role="status" className="mb-6 bg-slate-100 px-4 py-3 text-sm text-slate-800 dark:bg-slate-700 dark:text-slate-100">
+          {planMsg}
+        </p>
+      )}
 
       {planning && planning.availability.length > 0 && (
         <section className="mb-6 border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">

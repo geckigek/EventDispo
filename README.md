@@ -7,6 +7,7 @@ Personaldisposition und Schichtplanung für Vereinsveranstaltungen: Schichten pl
 ## Funktionen
 
 - **Schichtplan** mit Tagen, Bereichen, Stationen und Schichten, auch als PDF
+- **Plan vorschlagen:** passende Personen für freie Plätze nach Alter, Wünschen und Erfahrung, übernommen wird erst nach deiner Prüfung
 - **Anfragen per E-Mail:** Helfer sagen über einen Link zu oder ab und brauchen dafür kein Konto
 - **Selbstanmeldung** für Helfer mit Konto, mit Freigabe durch die Planung
 - **Helfer-Pool** für alle Veranstaltungen, mit Import aus Excel
