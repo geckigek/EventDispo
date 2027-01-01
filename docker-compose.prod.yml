@@ -17,6 +17,28 @@ services:
     volumes:
       - branding:/app/public/uploads/branding
 
+  # Optional: HTTPS mit automatischem Let's-Encrypt-Zertifikat.
+  # Einschalten mit COMPOSE_PROFILES=https und DOMAIN in der .env.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:-}
+    command:
+      - sh
+      - -c
+      - exec caddy reverse-proxy --from "$${DOMAIN:?DOMAIN fehlt in der .env}" --to app:3000
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      # Enthält Zertifikate und Schlüssel, muss Neustarts und Updates überstehen
+      - caddy_data:/data
+
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -35,3 +57,4 @@ services:
 volumes:
   pgdata:
   branding:
+  caddy_data:

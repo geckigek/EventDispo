@@ -4,7 +4,13 @@ Personaldisposition und Schichtplanung für Vereinsveranstaltungen.
 
 ## Installation mit Docker
 
-Voraussetzung: Docker mit Compose auf einem amd64-Server und ein Reverse Proxy mit HTTPS (z. B. Caddy, Traefik oder nginx), der auf `127.0.0.1:3000` weiterleitet. Ohne HTTPS funktioniert die Anmeldung nicht, außer beim Test über `http://localhost:3000`.
+Voraussetzungen:
+
+- Docker mit Compose auf einem amd64-Server
+- eine Domain oder Subdomain, deren DNS-Eintrag auf den Server zeigt
+- die Ports 80 und 443 sind aus dem Internet erreichbar
+
+Das HTTPS-Zertifikat holt und erneuert der mitgelieferte Caddy-Dienst automatisch über Let's Encrypt. Du hast schon einen Reverse Proxy? Dann siehe [Eigener Reverse Proxy](#eigener-reverse-proxy).
 
 1. `docker-compose.prod.yml` aus dem [neuesten Release](https://github.com/geckigek/EventDispo/releases/latest) herunterladen.
 2. Daneben eine Datei `.env` anlegen:
@@ -15,8 +21,12 @@ Voraussetzung: Docker mit Compose auf einem amd64-Server und ein Reverse Proxy m
    POSTGRES_PASSWORD=
    SESSION_SECRET=
 
+   # Domain der Anwendung, ohne https://
+   DOMAIN=dispo.example.org
+   # HTTPS über den mitgelieferten Caddy-Dienst einschalten
+   COMPOSE_PROFILES=https
    # Öffentliche Adresse, wird für Links in E-Mails verwendet
-   APP_URL=https://dispo.example.org
+   APP_URL=https://${DOMAIN}
 
    # Erster Administrator, wird nur angelegt, solange es noch keinen gibt (Passwort: mindestens 10 Zeichen)
    ADMIN_EMAIL=
@@ -29,7 +39,21 @@ Voraussetzung: Docker mit Compose auf einem amd64-Server und ein Reverse Proxy m
    docker compose -f docker-compose.prod.yml up -d
    ```
 
-Den E-Mail-Versand richtest du nach der Anmeldung unter Admin → SMTP / E-Mail ein.
+Nach etwa einer Minute ist die Anwendung unter `https://` und deiner Domain erreichbar. Den E-Mail-Versand richtest du nach der Anmeldung unter Admin → SMTP / E-Mail ein.
+
+### Wenn HTTPS nicht funktioniert
+
+Die Ursache steht im Protokoll von Caddy:
+
+```bash
+docker compose -f docker-compose.prod.yml logs caddy
+```
+
+Meist zeigt die Domain noch nicht auf den Server, oder Port 80 bzw. 443 ist durch eine Firewall, den Router oder einen anderen Webserver blockiert. Bei mehreren Fehlversuchen sperrt Let's Encrypt die Domain zeitweise. Behebe deshalb erst die Ursache, bevor du neu startest.
+
+### Eigener Reverse Proxy
+
+Lass `DOMAIN` und `COMPOSE_PROFILES` in der `.env` weg, trag die vollständige Adresse als `APP_URL` ein (z. B. `https://dispo.example.org`) und leite deinen Proxy auf `127.0.0.1:3000` weiter. Der Proxy muss HTTPS anbieten. Ohne HTTPS funktioniert die Anmeldung nicht, außer beim Test über `http://localhost:3000`.
 
 ### Aktualisieren
 

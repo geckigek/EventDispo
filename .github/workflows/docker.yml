@@ -52,6 +52,27 @@ jobs:
             -d '{"email":"ci@example.com","password":"ci-test-passwort"}' \
             || { docker compose -f docker-compose.prod.yml logs; exit 1; }
 
+      # Für "localhost" stellt Caddy selbst ein Zertifikat aus, daher curl -k. Let's Encrypt braucht eine echte Domain.
+      - name: HTTPS über Caddy testen
+        env:
+          EVENTDISPO_IMAGE: eventdispo:test
+          POSTGRES_PASSWORD: citest
+          SESSION_SECRET: nur-fuer-den-ci-test-0123456789abcdef
+          APP_URL: https://localhost
+          COMPOSE_PROFILES: https
+          DOMAIN: localhost
+        run: |
+          trap 'docker compose -f docker-compose.prod.yml logs caddy' ERR
+          docker compose -f docker-compose.prod.yml up -d
+          for i in $(seq 30); do
+            curl -kfsS -o /dev/null https://localhost/login && break
+            sleep 2
+          done
+          curl -kfsS -c cookies.txt -o /dev/null https://localhost/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-test-passwort"}'
+          curl -kfsS -b cookies.txt https://localhost/api/auth/me | grep ci@example.com
+          curl -sS -o /dev/null -w '%{redirect_url}' http://localhost/login | grep '^https://localhost/'
+
       - name: Docker-Tags bestimmen
         if: github.ref_type == 'tag'
         id: meta
