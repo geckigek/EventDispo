@@ -13,7 +13,6 @@ export default async function EventPage(props: { params: Promise<{ id: string }>
     <EventOverviewClient
       event={ctx.event}
       canPlan={ctx.canPlan}
-      canManageLifecycle={ctx.canManageLifecycle}
       canDeleteEvent={ctx.canDeleteEvent}
     />
   );

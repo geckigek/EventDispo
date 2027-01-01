@@ -41,7 +41,7 @@ export function isRegistrationPhaseOpen(s: EventLifecycleStatus): boolean {
   return s === EventLifecycleStatus.REGISTRATION_OPEN;
 }
 
-/** Manuell durch Event-Admin / System-Admin setzbar. */
+/** Manuell durch die Planung der Veranstaltung setzbar. */
 export function canTransitionLifecycleManually(
   from: EventLifecycleStatus,
   to: EventLifecycleStatus,
@@ -76,7 +76,7 @@ export function shouldSetSchedulesSentAfterAnnounce(from: EventLifecycleStatus):
   return from === EventLifecycleStatus.PLANNING_COMPLETE;
 }
 
-/** Nächste Stati, die ein Event-Admin manuell setzen darf. */
+/** Nächste Stati, die die Planung manuell setzen darf. */
 export function manualLifecycleTargets(from: EventLifecycleStatus): EventLifecycleStatus[] {
   const map: Partial<Record<EventLifecycleStatus, EventLifecycleStatus[]>> = {
     [EventLifecycleStatus.PLANNING]: [EventLifecycleStatus.REGISTRATION_OPEN],

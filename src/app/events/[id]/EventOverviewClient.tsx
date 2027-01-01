@@ -19,12 +19,10 @@ import type { EventPayload } from "./types";
 export default function EventOverviewClient({
   event,
   canPlan,
-  canManageLifecycle,
   canDeleteEvent,
 }: {
   event: EventPayload;
   canPlan: boolean;
-  canManageLifecycle: boolean;
   canDeleteEvent: boolean;
 }) {
   const router = useRouter();
@@ -62,7 +60,6 @@ export default function EventOverviewClient({
       `Status auf „${EVENT_LIFECYCLE_LABELS[to]}“ zurücksetzen?`,
       EVENT_LIFECYCLE_REVERT_EFFECT[to],
       "Einteilungen und die Freigabe des Schichtplans bleiben unverändert. Bereits verschickte E-Mails werden nicht zurückgerufen.",
-      canManageLifecycle ? null : "Weiterschalten kann danach nur ein Administrator.",
     ];
     if (window.confirm(lines.filter(Boolean).join("\n\n"))) void setLifecycle(to);
   }
@@ -143,7 +140,7 @@ export default function EventOverviewClient({
           )}
         </div>
 
-        {canManageLifecycle && nextStatuses.length > 0 && (
+        {canPlan && nextStatuses.length > 0 && (
           <div className="mt-6 border-t border-slate-200 pt-5 dark:border-slate-600/80">
             <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Nächster Schritt
@@ -164,7 +161,7 @@ export default function EventOverviewClient({
           </div>
         )}
 
-        {canManageLifecycle && event.lifecycleStatus === "PLANNING_COMPLETE" && (
+        {canPlan && event.lifecycleStatus === "PLANNING_COMPLETE" && (
           <p className="mt-4 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:bg-sky-950/35 dark:text-sky-100">
             <span className="font-medium">Hinweis:</span> Rundmail mit Schichtplan unter{" "}
             <Link href={`${base}/freigabe`} className="font-semibold underline decoration-sky-600/60 hover:opacity-90">

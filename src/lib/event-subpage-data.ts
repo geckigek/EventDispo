@@ -15,7 +15,6 @@ export type EventSubpageContext = {
   canWrite: boolean;
   canPlan: boolean;
   isAdmin: boolean;
-  canManageLifecycle: boolean;
   canDeleteEvent: boolean;
   event: EventPayload;
   rosterVolunteers: RosterVol[];
@@ -97,9 +96,6 @@ export async function loadEventSubpageContext(eventId: string): Promise<EventSub
     session.user.role === SystemRole.EVENT_PLANNER ||
     session.user.role === SystemRole.EVENT_ADMIN;
   const canPlan = canWrite && plannerOrAdmin;
-  const canManageLifecycle =
-    canWrite &&
-    (session.user.role === SystemRole.ADMIN || session.user.role === SystemRole.EVENT_ADMIN);
   const canDeleteEvent =
     canWrite && (await roleHasPermission(session.user.role, AppPermission.EVENT_DELETE));
 
@@ -176,7 +172,6 @@ export async function loadEventSubpageContext(eventId: string): Promise<EventSub
     canWrite,
     canPlan,
     isAdmin: session.user.role === SystemRole.ADMIN,
-    canManageLifecycle,
     canDeleteEvent,
     event: serializeEvent(event, { includeShareToken: canPlan }),
     rosterVolunteers: allVolunteers,

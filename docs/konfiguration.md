@@ -53,13 +53,11 @@ Konten legst du unter *Administration → Benutzer* an. Teile das Passwort der P
 | Helfer-Pool bearbeiten | ✓ | ✓ | – | – |
 | Helfer aus Excel importieren | ✓ | ✓ | – | – |
 | Veranstaltungen anlegen | ✓ | ✓ | ✓ | – |
-| Schichtplan eigener Veranstaltungen bearbeiten | ✓ | ✓ | ✓ | – |
-| Status eigener Veranstaltungen weiterschalten | ✓ | – | ✓ | – |
-| Status eigener Veranstaltungen zurücksetzen | ✓ | ✓ | ✓ | – |
+| Schichtplan und Status eigener Veranstaltungen bearbeiten | ✓ | ✓ | ✓ | – |
 | Eigene Veranstaltungen löschen | ✓ | – | ✓ | – |
 | Benutzer, Rechte, E-Mail, HTTPS und Branding verwalten | ✓ | – | – | – |
 
-Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die Rechte unter *Administration → Rollen & Rechte* ändern. Administratoren dürfen immer alles, auch bei fremden Veranstaltungen. Das Weiterschalten des Status hängt fest an der Rolle, das Zurücksetzen am Recht, den Schichtplan zu bearbeiten.
+Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die Rechte unter *Administration → Rollen & Rechte* ändern. Administratoren dürfen immer alles, auch bei fremden Veranstaltungen. Wer den Schichtplan bearbeiten darf, darf auch den Status ändern.
 
 **Beim Status verklickt?** In der Übersicht der Veranstaltung führt „Status zurücksetzen“ auf jeden früheren Status. Einteilungen und die Freigabe des Schichtplans bleiben dabei unverändert, bereits verschickte E-Mails werden nicht zurückgerufen.
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AppPermission, DayDispositionKind, EventLifecycleStatus, SystemRole } from "@prisma/client";
+import { AppPermission, DayDispositionKind, EventLifecycleStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canReadEvent, getWritableEvent } from "@/lib/event-access";
@@ -148,15 +148,9 @@ export async function PATCH(req: Request, props: Params) {
         { status: 409 },
       );
     }
-    // Zurücksetzen darf jeder, der die Veranstaltung plant; weiterschalten nur Event-Admin und Administrator.
     const reverting = shown !== undefined && earlierLifecycleStatuses(cur.lifecycleStatus).includes(to);
-    if (!reverting) {
-      if (session.user.role !== SystemRole.ADMIN && session.user.role !== SystemRole.EVENT_ADMIN) {
-        return NextResponse.json({ error: "Nur Event-Admin oder Administrator" }, { status: 403 });
-      }
-      if (!canTransitionLifecycleManually(cur.lifecycleStatus, to)) {
-        return NextResponse.json({ error: "Ungültiger Statuswechsel." }, { status: 400 });
-      }
+    if (!reverting && !canTransitionLifecycleManually(cur.lifecycleStatus, to)) {
+      return NextResponse.json({ error: "Ungültiger Statuswechsel." }, { status: 400 });
     }
   }
 
