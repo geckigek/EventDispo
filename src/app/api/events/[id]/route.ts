@@ -4,7 +4,7 @@ import { AppPermission, DayDispositionKind, EventLifecycleStatus, SystemRole } f
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canReadEvent, getWritableEvent } from "@/lib/event-access";
-import { canTransitionLifecycleManually } from "@/lib/event-lifecycle";
+import { canTransitionLifecycleManually, earlierLifecycleStatuses } from "@/lib/event-lifecycle";
 import { ensureGeneralSignupAreasForDay } from "@/lib/general-signup-layout";
 import { roleHasPermission } from "@/lib/permissions";
 import { randomScheduleShareToken } from "@/lib/share-token";
@@ -15,6 +15,8 @@ const patchSchema = z
     description: z.string().nullable().optional(),
     schedulePublishedAt: z.string().datetime().nullable().optional(),
     lifecycleStatus: z.nativeEnum(EventLifecycleStatus).optional(),
+    /** Angezeigter Status; Pflicht beim Zurücksetzen, damit eine veraltete Seite nichts zurückdreht. */
+    lifecycleStatusFrom: z.nativeEnum(EventLifecycleStatus).optional(),
   })
   .refine(
     (d) =>
@@ -132,9 +134,6 @@ export async function PATCH(req: Request, props: Params) {
   }
 
   if (parsed.data.lifecycleStatus !== undefined) {
-    if (session.user.role !== SystemRole.ADMIN && session.user.role !== SystemRole.EVENT_ADMIN) {
-      return NextResponse.json({ error: "Nur Event-Admin oder Administrator" }, { status: 403 });
-    }
     const cur = await prisma.event.findUnique({
       where: { id: params.id },
       select: { lifecycleStatus: true },
@@ -142,8 +141,22 @@ export async function PATCH(req: Request, props: Params) {
     if (!cur) {
       return NextResponse.json({ error: "Nicht gefunden" }, { status: 404 });
     }
-    if (!canTransitionLifecycleManually(cur.lifecycleStatus, parsed.data.lifecycleStatus)) {
-      return NextResponse.json({ error: "Ungültiger Statuswechsel." }, { status: 400 });
+    const { lifecycleStatus: to, lifecycleStatusFrom: shown } = parsed.data;
+    if (shown !== undefined && shown !== cur.lifecycleStatus) {
+      return NextResponse.json(
+        { error: "Der Status wurde inzwischen geändert. Bitte lade die Seite neu." },
+        { status: 409 },
+      );
+    }
+    // Zurücksetzen darf jeder, der die Veranstaltung plant; weiterschalten nur Event-Admin und Administrator.
+    const reverting = shown !== undefined && earlierLifecycleStatuses(cur.lifecycleStatus).includes(to);
+    if (!reverting) {
+      if (session.user.role !== SystemRole.ADMIN && session.user.role !== SystemRole.EVENT_ADMIN) {
+        return NextResponse.json({ error: "Nur Event-Admin oder Administrator" }, { status: 403 });
+      }
+      if (!canTransitionLifecycleManually(cur.lifecycleStatus, to)) {
+        return NextResponse.json({ error: "Ungültiger Statuswechsel." }, { status: 400 });
+      }
     }
   }
 

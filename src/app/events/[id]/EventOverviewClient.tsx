@@ -9,6 +9,8 @@ import {
   EVENT_LIFECYCLE_BADGE_CLASS,
   EVENT_LIFECYCLE_LABELS,
   EVENT_LIFECYCLE_NEXT_ACTION_CLASS,
+  EVENT_LIFECYCLE_REVERT_EFFECT,
+  earlierLifecycleStatuses,
   manualLifecycleTargets,
 } from "@/lib/event-lifecycle";
 import { LinkRow } from "@/components/LinkRow";
@@ -32,6 +34,7 @@ export default function EventOverviewClient({
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const nextStatuses = manualLifecycleTargets(event.lifecycleStatus);
+  const earlierStatuses = earlierLifecycleStatuses(event.lifecycleStatus);
 
   async function setLifecycle(next: EventPayload["lifecycleStatus"]) {
     setStatusMsg(null);
@@ -41,7 +44,7 @@ export default function EventOverviewClient({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ lifecycleStatus: next }),
+        body: JSON.stringify({ lifecycleStatus: next, lifecycleStatusFrom: event.lifecycleStatus }),
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -52,6 +55,16 @@ export default function EventOverviewClient({
     } finally {
       setStatusBusy(false);
     }
+  }
+
+  function revertLifecycle(to: EventPayload["lifecycleStatus"]) {
+    const lines = [
+      `Status auf „${EVENT_LIFECYCLE_LABELS[to]}“ zurücksetzen?`,
+      EVENT_LIFECYCLE_REVERT_EFFECT[to],
+      "Einteilungen und die Freigabe des Schichtplans bleiben unverändert. Bereits verschickte E-Mails werden nicht zurückgerufen.",
+      canManageLifecycle ? null : "Weiterschalten kann danach nur ein Administrator.",
+    ];
+    if (window.confirm(lines.filter(Boolean).join("\n\n"))) void setLifecycle(to);
   }
 
   async function deleteEvent() {
@@ -159,6 +172,27 @@ export default function EventOverviewClient({
             </Link>{" "}
             senden – danach wird der Status automatisch auf „{EVENT_LIFECYCLE_LABELS.SCHEDULES_SENT}“ gesetzt.
           </p>
+        )}
+
+        {canPlan && earlierStatuses.length > 0 && (
+          <details key={event.lifecycleStatus} className="mt-5 text-sm">
+            <summary className="cursor-pointer font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">
+              Status zurücksetzen
+            </summary>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {earlierStatuses.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  disabled={statusBusy}
+                  onClick={() => revertLifecycle(s)}
+                  className={`${nextBtnBase} border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700`}
+                >
+                  ← {EVENT_LIFECYCLE_LABELS[s]}
+                </button>
+              ))}
+            </div>
+          </details>
         )}
 
         {statusMsg && (

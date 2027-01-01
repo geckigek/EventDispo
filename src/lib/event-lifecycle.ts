@@ -46,14 +46,30 @@ export function canTransitionLifecycleManually(
   from: EventLifecycleStatus,
   to: EventLifecycleStatus,
 ): boolean {
-  if (from === to) return true;
-  const map: Partial<Record<EventLifecycleStatus, EventLifecycleStatus[]>> = {
-    [EventLifecycleStatus.PLANNING]: [EventLifecycleStatus.REGISTRATION_OPEN],
-    [EventLifecycleStatus.REGISTRATION_OPEN]: [EventLifecycleStatus.PLANNING_COMPLETE],
-    [EventLifecycleStatus.SCHEDULES_SENT]: [EventLifecycleStatus.EVENT_COMPLETED],
-  };
-  return (map[from] ?? []).includes(to);
+  return from === to || manualLifecycleTargets(from).includes(to);
 }
+
+const LIFECYCLE_ORDER: EventLifecycleStatus[] = [
+  EventLifecycleStatus.PLANNING,
+  EventLifecycleStatus.REGISTRATION_OPEN,
+  EventLifecycleStatus.PLANNING_COMPLETE,
+  EventLifecycleStatus.SCHEDULES_SENT,
+  EventLifecycleStatus.EVENT_COMPLETED,
+];
+
+/** Frühere Stati, auf die die Planung zurücksetzen darf; der direkt vorherige zuerst. */
+export function earlierLifecycleStatuses(from: EventLifecycleStatus): EventLifecycleStatus[] {
+  return LIFECYCLE_ORDER.slice(0, LIFECYCLE_ORDER.indexOf(from)).reverse();
+}
+
+/** Was ein Zurücksetzen auf diesen Status bewirkt (für die Rückfrage). */
+export const EVENT_LIFECYCLE_REVERT_EFFECT: Partial<Record<EventLifecycleStatus, string>> = {
+  [EventLifecycleStatus.PLANNING]: "Helfer können sich nicht mehr selbst für Schichten anmelden.",
+  [EventLifecycleStatus.REGISTRATION_OPEN]: "Helfer können sich wieder selbst für Schichten anmelden.",
+  [EventLifecycleStatus.PLANNING_COMPLETE]:
+    "Die Selbstanmeldung bleibt geschlossen, die Rundmail mit dem Schichtplan kann erneut verschickt werden.",
+  [EventLifecycleStatus.SCHEDULES_SENT]: "Die Veranstaltung gilt wieder als aktuell.",
+};
 
 /** Nach Versand der Rundmail (Schichtplan an Kader). */
 export function shouldSetSchedulesSentAfterAnnounce(from: EventLifecycleStatus): boolean {

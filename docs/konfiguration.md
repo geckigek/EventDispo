@@ -54,10 +54,14 @@ Konten legst du unter *Administration → Benutzer* an. Teile das Passwort der P
 | Helfer aus Excel importieren | ✓ | ✓ | – | – |
 | Veranstaltungen anlegen | ✓ | ✓ | ✓ | – |
 | Schichtplan eigener Veranstaltungen bearbeiten | ✓ | ✓ | ✓ | – |
+| Status eigener Veranstaltungen weiterschalten | ✓ | – | ✓ | – |
+| Status eigener Veranstaltungen zurücksetzen | ✓ | ✓ | ✓ | – |
 | Eigene Veranstaltungen löschen | ✓ | – | ✓ | – |
 | Benutzer, Rechte, E-Mail, HTTPS und Branding verwalten | ✓ | – | – | – |
 
-Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die Rechte unter *Administration → Rollen & Rechte* ändern. Administratoren dürfen immer alles, auch bei fremden Veranstaltungen.
+Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die Rechte unter *Administration → Rollen & Rechte* ändern. Administratoren dürfen immer alles, auch bei fremden Veranstaltungen. Das Weiterschalten des Status hängt fest an der Rolle, das Zurücksetzen am Recht, den Schichtplan zu bearbeiten.
+
+**Beim Status verklickt?** In der Übersicht der Veranstaltung führt „Status zurücksetzen“ auf jeden früheren Status. Einteilungen und die Freigabe des Schichtplans bleiben dabei unverändert, bereits verschickte E-Mails werden nicht zurückgerufen.
 
 **Brauchen Helfer ein Konto?** Nein. Wer nur angefragt wird, antwortet über den Link in der E-Mail. Ein Konto mit der Rolle Helfer ist sinnvoll, wenn sich jemand selbst für Schichten anmelden oder freigegebene Pläne in der Anwendung ansehen soll.
 
