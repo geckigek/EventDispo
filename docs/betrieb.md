@@ -96,7 +96,7 @@ Probier die Wiederherstellung am besten einmal aus, bevor du sie im Ernstfall br
 
 ## Aktualisieren
 
-Neue Versionen und ihre Änderungen stehen auf der [Release-Seite](https://github.com/geckigek/EventDispo/releases).
+Neue Versionen und ihre Änderungen stehen auf der [Release-Seite](https://github.com/geckigek/EventDispo/releases). Welche Version bei dir läuft, steht nach dem Anmelden unten in der Seitenleiste.
 
 ```bash
 # 1. Sichern

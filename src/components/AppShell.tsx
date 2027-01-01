@@ -33,12 +33,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<Me | "loading">("loading");
+  const [version, setVersion] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/auth/me", { credentials: "include" });
     const data = await r.json();
     setUser(data.user ?? null);
+    setVersion(data.version ?? null);
   }, []);
 
   useEffect(() => {
@@ -188,6 +190,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Icon name="logout" />
             </button>
           </div>
+        )}
+        {me && version && (
+          <a
+            href={`https://github.com/geckigek/EventDispo/releases/tag/v${version}`}
+            target="_blank"
+            rel="noreferrer"
+            title="Änderungen in dieser Version ansehen"
+            className="px-5 pb-3 text-xs text-slate-400 transition-colors hover:text-white hover:underline"
+          >
+            Version {version}
+          </a>
         )}
       </aside>
 

@@ -58,7 +58,7 @@ Nach etwa einer Minute ist EventDispo unter deiner Domain erreichbar.
 
 ## Hilfe und Fehler melden
 
-Schau zuerst in die [Fehlerbehebung](docs/fehlerbehebung.md). Hilft das nicht, eröffne ein [Issue](https://github.com/geckigek/EventDispo/issues) mit der verwendeten Version und der Fehlermeldung. Entferne vorher Passwörter, E-Mail-Adressen und andere persönliche Daten aus Protokollen.
+Schau zuerst in die [Fehlerbehebung](docs/fehlerbehebung.md). Hilft das nicht, eröffne ein [Issue](https://github.com/geckigek/EventDispo/issues) mit der verwendeten Version (steht unten in der Seitenleiste) und der Fehlermeldung. Entferne vorher Passwörter, E-Mail-Adressen und andere persönliche Daten aus Protokollen.
 
 ## Lizenz
 

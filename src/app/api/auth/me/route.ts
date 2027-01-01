@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { listPermissionsForRole } from "@/lib/permissions";
+import { version } from "../../../../../package.json";
 
 export async function GET() {
   const session = await getAppSession();
@@ -22,5 +23,6 @@ export async function GET() {
 
   return NextResponse.json({
     user: { ...user, permissions },
+    version,
   });
 }
