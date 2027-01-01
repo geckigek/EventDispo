@@ -64,3 +64,7 @@ git push --follow-tags
 ```
 
 GitHub Actions baut und testet das Image, veröffentlicht es auf Docker Hub und legt das GitHub-Release an.
+
+## Lizenz
+
+[MIT](LICENSE)
