@@ -1,3 +1,4 @@
+import { AssignmentStatus } from "@prisma/client";
 import PDFDocument from "pdfkit";
 import { shiftDisplayLabel, shiftTimeRange } from "@/lib/shift-display";
 
@@ -41,6 +42,7 @@ export type DispositionDayForPdf = {
         slots: Array<{
           isClosed: boolean;
           assignment: {
+            status: AssignmentStatus;
             volunteer: { fullName: string } | null;
             note: string | null;
           } | null;
@@ -50,6 +52,13 @@ export type DispositionDayForPdf = {
   }>;
 };
 
+type PdfSlot = DispositionDayForPdf["areas"][0]["tasks"][0]["shifts"][0]["slots"][0];
+
+/** Eingetragen, aber noch nicht fest zugesagt */
+function isUnconfirmed({ isClosed, assignment }: PdfSlot): boolean {
+  return !isClosed && !!assignment?.volunteer && assignment.status !== AssignmentStatus.CONFIRMED;
+}
+
 type SlotDrawState = { closed: boolean; highlight: boolean; text: string };
 
 function shiftHeaderLine(shift: { label: string; startTime: string; endTime: string | null }): string {
@@ -58,15 +67,16 @@ function shiftHeaderLine(shift: { label: string; startTime: string; endTime: str
   return toPdfSafeText(label ? `${time}  (${label})` : time);
 }
 
-function slotDrawState(slot: DispositionDayForPdf["areas"][0]["tasks"][0]["shifts"][0]["slots"][0]): SlotDrawState {
+function slotDrawState(slot: PdfSlot): SlotDrawState {
   // Geschlossen = nicht benötigt: gelb wie im Papierplan + Kreuz. Offen & frei = weiß, ohne Kreuz.
+  // Gelb mit Name = noch nicht zugesagt.
   if (slot.isClosed) return { closed: true, highlight: true, text: "" };
   const vol = slot.assignment?.volunteer;
   const name = vol?.fullName?.trim() || null;
   const note = slot.assignment?.note?.trim() || null;
   let text = name ? toPdfSafeText(name) : "";
   if (name && note) text += ` (${toPdfSafeText(note)})`;
-  return { closed: false, highlight: false, text };
+  return { closed: false, highlight: isUnconfirmed(slot), text };
 }
 
 function drawSlotCell(
@@ -282,6 +292,17 @@ export function buildDispositionGridPdfBuffer(options: {
       options.areaIdFilter != null && options.areaIdFilter !== ""
         ? options.day.areas.filter((a) => a.id === options.areaIdFilter)
         : options.day.areas;
+
+    const slots = areas.flatMap((a) => a.tasks.flatMap((t) => t.shifts.flatMap((s) => s.slots)));
+    const legend = [
+      ...(slots.some(isUnconfirmed) ? ["Gelb mit Name: noch nicht zugesagt"] : []),
+      ...(slots.some((s) => s.isClosed) ? ["Gelb mit Kreuz: Platz wird nicht benötigt"] : []),
+    ];
+    if (legend.length > 0) {
+      doc.fillColor("#374151").font("Helvetica").fontSize(8);
+      doc.text(toPdfSafeText(legend.join("   |   ")), margin, y, { width: contentW, align: "center" });
+      y += doc.currentLineHeight() + 8;
+    }
 
     for (const area of areas) {
       const banner = bannerNotesForArea(area);

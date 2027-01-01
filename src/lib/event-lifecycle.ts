@@ -67,14 +67,9 @@ export const EVENT_LIFECYCLE_REVERT_EFFECT: Partial<Record<EventLifecycleStatus,
   [EventLifecycleStatus.PLANNING]: "Helfer können sich nicht mehr selbst für Schichten anmelden.",
   [EventLifecycleStatus.REGISTRATION_OPEN]: "Helfer können sich wieder selbst für Schichten anmelden.",
   [EventLifecycleStatus.PLANNING_COMPLETE]:
-    "Die Selbstanmeldung bleibt geschlossen, die Rundmail mit dem Schichtplan kann erneut verschickt werden.",
+    "Die Selbstanmeldung bleibt geschlossen, die Infomail mit den Schichten kann erneut verschickt werden.",
   [EventLifecycleStatus.SCHEDULES_SENT]: "Die Veranstaltung gilt wieder als aktuell.",
 };
-
-/** Nach Versand der Rundmail (Schichtplan an Kader). */
-export function shouldSetSchedulesSentAfterAnnounce(from: EventLifecycleStatus): boolean {
-  return from === EventLifecycleStatus.PLANNING_COMPLETE;
-}
 
 /** Nächste Stati, die die Planung manuell setzen darf. */
 export function manualLifecycleTargets(from: EventLifecycleStatus): EventLifecycleStatus[] {

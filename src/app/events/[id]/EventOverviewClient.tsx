@@ -163,9 +163,9 @@ export default function EventOverviewClient({
 
         {canPlan && event.lifecycleStatus === "PLANNING_COMPLETE" && (
           <p className="mt-4 rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-900 dark:bg-sky-950/35 dark:text-sky-100">
-            <span className="font-medium">Hinweis:</span> Rundmail mit Schichtplan unter{" "}
+            <span className="font-medium">Hinweis:</span> Infomail mit den Schichten unter{" "}
             <Link href={`${base}/freigabe`} className="font-semibold underline decoration-sky-600/60 hover:opacity-90">
-              Freigabe &amp; Rundmail
+              Freigabe &amp; Infomail
             </Link>{" "}
             senden – danach wird der Status automatisch auf „{EVENT_LIFECYCLE_LABELS.SCHEDULES_SENT}“ gesetzt.
           </p>
@@ -223,7 +223,7 @@ export default function EventOverviewClient({
               <LinkRow
                 href={`${base}/freigabe`}
                 icon="send"
-                title="Freigabe & Rundmail"
+                title="Freigabe & Infomail"
                 description="Plan sichtbar machen und E-Mails versenden"
               />
             </li>

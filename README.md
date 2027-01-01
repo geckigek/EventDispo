@@ -15,7 +15,7 @@ Personaldisposition und Schichtplanung für Vereinsveranstaltungen: Schichten pl
 - **Helfer-Pool** für alle Veranstaltungen, mit Import aus Excel
 - **Stationen und Profile:** Altersgrenzen, Wünsche und bisherige Einsätze helfen beim Einteilen
 - **Vorlagen** für wiederkehrende Veranstaltungen
-- **Freigabe und Rundmail:** öffentlicher Link zum Plan und E-Mail an alle Eingeteilten
+- **Freigabe und Infomail:** öffentlicher Link zum Plan und E-Mail im Vereinsdesign mit den eigenen Schichten, Kalenderdateien und PDF-Anhängen
 - **Rollen und Rechte** für Administration, Planung und Helfer
 - **HTTPS** mit automatischem Let's-Encrypt-Zertifikat
 

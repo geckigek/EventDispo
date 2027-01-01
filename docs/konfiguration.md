@@ -125,6 +125,27 @@ Antwortet die angefragte Person gar nicht, rückt niemand nach. Der Platz bleibt
 
 Wer persönlich oder am Telefon zugesagt hat, braucht keine Anfrage per E-Mail: Klicke im Schichtplan auf den Platz, wähle die Person aus und dann „Zusage eintragen“. Auf Wunsch geht eine Bestätigung mit Absage-Link per E-Mail raus. Das geht auch, wenn die Anfrage schon verschickt ist und die Antwort am Telefon kommt. Die Person muss im Helfer-Pool stehen.
 
+## Infomail an alle Eingeteilten
+
+Ist die Planung abgeschlossen, schickst du unter „Freigabe & Infomail“ allen die wichtigsten Infos. Die Mail geht an jede Person mit mindestens einer festen Zusage und enthält:
+
+- die eigenen Schichten und zu jeder eine Kalenderdatei (.ics), mit der sie sich in den Kalender übernehmen lässt,
+- deine Texte: Einleitung, Infos zur Veranstaltung, Gruß und Fußzeile,
+- auf Wunsch den Schichtplan einzelner Tage und eigene PDF-Dateien als Anhang, zum Beispiel ein Infoschreiben,
+- einen Link zum Schichtplan, sofern du ihn freigegeben hast.
+
+**Vorschau:** Neben dem Formular siehst du die fertige Mail für eine zufällig ausgewählte eingeteilte Person. „Andere Person“ zeigt ein weiteres Beispiel.
+
+**Farben:** Logo und Farben stammen aus dem Logo unter „Administration“, „Branding“. EventDispo nimmt daraus die zwei häufigsten Farben. Weiß, Schwarz und Grau zählen nicht.
+
+**Versand:** Verschicken kannst du nur im Status „Planung abgeschlossen“, danach wechselt er auf „Pläne verschickt“. Konnte die Mail an einzelne Personen nicht zugestellt werden, zeigt die Seite die Namen und du kannst es nur bei ihnen erneut versuchen. Wer noch nicht zugesagt hat, steht über dem Formular und bekommt keine Infomail.
+
+Deine Texte werden für die Veranstaltung gespeichert. Verein, Gruß und Fußzeile übernimmt die nächste Veranstaltung als Vorgabe. Eigene PDF-Dateien werden nicht gespeichert und müssen vor dem Versand ausgewählt werden.
+
+## Schichtplan als PDF
+
+Im PDF sind Plätze gelb hinterlegt, deren Person noch nicht zugesagt hat. Gelb mit Kreuz bedeutet wie bisher, dass der Platz nicht benötigt wird. Eine Legende oben im PDF erklärt beides.
+
 ## Helfer aus Excel importieren
 
 Unter *Helfer* lassen sich Personen aus einer `.xlsx`- oder `.xls`-Datei übernehmen. Gelesen wird das erste Tabellenblatt, die erste Zeile enthält die Überschriften:

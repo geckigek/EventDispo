@@ -5,6 +5,7 @@ import { DayDispositionKind } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canReadEvent } from "@/lib/event-access";
+import { loadDayForPdf } from "@/lib/pdf-day";
 import { buildDispositionGridPdfBuffer, toPdfSafeText } from "@/lib/pdf-schedule";
 
 type Params = { params: Promise<{ id: string }> };
@@ -38,32 +39,7 @@ export async function GET(req: Request, props: Params) {
       return NextResponse.json({ error: "Veranstaltung nicht gefunden" }, { status: 404 });
     }
 
-    const day = await prisma.eventDay.findFirst({
-      where: { id: eventDayId, eventId: params.id },
-      include: {
-        areas: {
-          orderBy: { sortOrder: "asc" },
-          include: {
-            tasks: {
-              orderBy: { sortOrder: "asc" },
-              include: {
-                shifts: {
-                  orderBy: { sortOrder: "asc" },
-                  include: {
-                    slots: {
-                      orderBy: { index: "asc" },
-                      include: {
-                        assignment: { include: { volunteer: true } },
-                      },
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
+    const day = await loadDayForPdf(params.id, eventDayId);
 
     if (!day) {
       return NextResponse.json({ error: "Tag nicht gefunden" }, { status: 404 });

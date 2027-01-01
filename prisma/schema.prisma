@@ -320,6 +320,8 @@ model Event {
   /// Öffentlicher Schichtplan-Link (nur gültig bei Freigabe); bei Zurücknahme der Freigabe gelöscht
   scheduleShareToken  String?   @unique
   replacementMode     ReplacementMode @default(OFF)
+  /// InfoMailText aus src/lib/info-mail-text.ts
+  infoMail            Json?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
 

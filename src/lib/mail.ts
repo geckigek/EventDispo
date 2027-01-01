@@ -17,7 +17,8 @@ export type SendMailInput = {
   to: string;
   subject: string;
   html: string;
-  attachments?: { filename: string; content: Buffer; contentType?: string }[];
+  /** Mit cid wird ein Bild im Text eingebettet (src="cid:…"). */
+  attachments?: { filename: string; content: Buffer; contentType?: string; cid?: string }[];
 };
 
 export type ResolvedSmtp = {
@@ -139,7 +140,7 @@ export async function sendMail(input: SendMailInput): Promise<{ ok: boolean; ski
     ...(logoFile
       ? [{ path: logoFile, cid: EMAIL_LOGO_CID, contentDisposition: "inline" as const }]
       : []),
-    ...(input.attachments ?? []),
+    ...(input.attachments ?? []).map((a) => (a.cid ? { ...a, contentDisposition: "inline" as const } : a)),
   ];
 
   try {
