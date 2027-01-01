@@ -4,6 +4,7 @@ import { Prisma, SystemRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
 import { hashPassword } from "@/lib/password";
+import { byName, personNameShape, userNameData } from "@/lib/person-name";
 import { autoLinkByEmail } from "@/lib/volunteer-link";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export const runtime = "nodejs";
 
 const createUserSchema = z.object({
   email: z.string().email().max(320),
-  name: z.string().min(1).max(200),
+  ...personNameShape,
   password: z.string().min(8).max(200),
   phone: z.union([z.string().max(50), z.literal("")]).optional(),
   role: z.nativeEnum(SystemRole),
@@ -25,10 +26,12 @@ export async function GET() {
 
   const [users, unlinkedVolunteers] = await Promise.all([
     prisma.user.findMany({
-      orderBy: { email: "asc" },
+      orderBy: byName,
       select: {
         id: true,
         email: true,
+        firstName: true,
+        lastName: true,
         name: true,
         role: true,
         phone: true,
@@ -39,8 +42,8 @@ export async function GET() {
     }),
     prisma.volunteer.findMany({
       where: { userId: null },
-      orderBy: { fullName: "asc" },
-      select: { id: true, fullName: true, email: true },
+      orderBy: byName,
+      select: { id: true, firstName: true, lastName: true, fullName: true, email: true },
     }),
   ]);
 
@@ -71,7 +74,7 @@ export async function POST(req: Request) {
     const user = await prisma.user.create({
       data: {
         email,
-        name: parsed.data.name.trim(),
+        ...userNameData(parsed.data),
         passwordHash,
         phone,
         role: parsed.data.role,

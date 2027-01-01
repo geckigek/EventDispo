@@ -4,15 +4,16 @@ import { AppPermission, Prisma, SystemRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { roleHasPermission } from "@/lib/permissions";
+import { personNameShape, userNameData, volunteerNameData } from "@/lib/person-name";
 import { autoLinkByEmail } from "@/lib/volunteer-link";
 
 const patchSchema = z
   .object({
-    fullName: z.string().min(1).max(200).trim().optional(),
+    name: z.object(personNameShape).optional(),
     email: z.string().email().max(320).transform((s) => s.trim().toLowerCase()).optional(),
     phone: z.union([z.string().max(50), z.literal(""), z.null()]).optional(),
   })
-  .refine((d) => d.fullName !== undefined || d.email !== undefined || d.phone !== undefined, {
+  .refine((d) => d.name !== undefined || d.email !== undefined || d.phone !== undefined, {
     message: "Mindestens ein Feld zum Aktualisieren erforderlich",
   });
 
@@ -47,7 +48,7 @@ export async function PATCH(req: Request, props: RouteCtx) {
     return NextResponse.json({ error: "Helfer nicht gefunden" }, { status: 404 });
   }
 
-  const { fullName, email: emailNorm, phone: phoneRaw } = parsed.data;
+  const { name, email: emailNorm, phone: phoneRaw } = parsed.data;
 
   let phoneVal: string | null | undefined;
   if (phoneRaw !== undefined) {
@@ -98,7 +99,7 @@ export async function PATCH(req: Request, props: RouteCtx) {
       await tx.volunteer.update({
         where: { id: volunteer.id },
         data: {
-          ...(fullName !== undefined ? { fullName } : {}),
+          ...(name && volunteerNameData(name)),
           ...(emailNorm !== undefined ? { email: emailNorm } : {}),
           ...(phoneRaw !== undefined ? { phone: phoneVal } : {}),
         },
@@ -108,7 +109,7 @@ export async function PATCH(req: Request, props: RouteCtx) {
         await tx.user.update({
           where: { id: volunteer.userId },
           data: {
-            ...(fullName !== undefined ? { name: fullName } : {}),
+            ...(name && userNameData(name)),
             ...(syncLoginEmail ? { email: emailNorm, emailSelfChangedAt: null } : {}),
             ...(phoneRaw !== undefined ? { phone: phoneVal } : {}),
           },
@@ -120,7 +121,7 @@ export async function PATCH(req: Request, props: RouteCtx) {
 
     const fresh = await prisma.volunteer.findUnique({
       where: { id: volunteer.id },
-      select: { id: true, fullName: true, email: true, phone: true },
+      select: { id: true, firstName: true, lastName: true, fullName: true, email: true, phone: true },
     });
 
     return NextResponse.json({ volunteer: fresh, message: "Helfer gespeichert." });

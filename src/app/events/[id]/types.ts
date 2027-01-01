@@ -23,5 +23,5 @@ export type EventPayload = {
   days: DayRow[];
 };
 
-export type RosterVol = { id: string; fullName: string; email: string };
+export type RosterVol = { id: string; firstName: string; lastName: string; email: string };
 export type PendingSu = { id: string; volunteerId: string; volunteerName: string; volunteerEmail: string; summary: string };

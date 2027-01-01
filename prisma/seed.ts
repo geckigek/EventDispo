@@ -45,6 +45,7 @@ async function main() {
     create: {
       email: "admin@example.com",
       passwordHash: password,
+      lastName: "Administrator",
       name: "Administrator",
       role: SystemRole.ADMIN,
     },
@@ -57,6 +58,8 @@ async function main() {
     create: {
       email: "planer@example.com",
       passwordHash: plannerPass,
+      firstName: "Eventplaner",
+      lastName: "Demo",
       name: "Eventplaner Demo",
       role: SystemRole.EVENT_PLANNER,
     },
@@ -69,6 +72,8 @@ async function main() {
     create: {
       email: "eventadmin@example.com",
       passwordHash: eventAdminPass,
+      firstName: "Event-Admin",
+      lastName: "Demo",
       name: "Event-Admin Demo",
       role: SystemRole.EVENT_ADMIN,
     },

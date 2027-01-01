@@ -5,11 +5,12 @@ import { prisma } from "@/lib/prisma";
 import { ageSchema } from "@/lib/age";
 import { getAppSession } from "@/lib/api-session";
 import { roleHasPermission } from "@/lib/permissions";
+import { byName, personNameShape, volunteerNameData } from "@/lib/person-name";
 import { deleteVolunteers } from "@/lib/volunteer-delete";
 import { autoLinkByEmail } from "@/lib/volunteer-link";
 
 const createSchema = z.object({
-  fullName: z.string().min(1).max(200).trim(),
+  ...personNameShape,
   email: z.string().email().max(320).transform((s) => s.trim().toLowerCase()),
   phone: z.union([z.string().max(50), z.literal("")]).optional(),
 });
@@ -27,8 +28,8 @@ export async function GET() {
 
   const [volunteers, total] = await Promise.all([
     prisma.volunteer.findMany({
-      orderBy: { fullName: "asc" },
-      select: { id: true, fullName: true, email: true, phone: true, profile: { select: { age: true } } },
+      orderBy: byName,
+      select: { id: true, firstName: true, lastName: true, fullName: true, email: true, phone: true, profile: { select: { age: true } } },
     }),
     prisma.volunteer.count(),
   ]);
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
   try {
     const volunteer = await prisma.volunteer.create({
       data: {
-        fullName: parsed.data.fullName,
+        ...volunteerNameData(parsed.data),
         email: parsed.data.email,
         phone,
       },

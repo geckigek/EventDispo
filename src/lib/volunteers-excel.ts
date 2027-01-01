@@ -1,8 +1,11 @@
 import * as XLSX from "xlsx";
 import { z } from "zod";
+import { personNameShape, splitName } from "@/lib/person-name";
 
 export const volunteerRowSchema = z.object({
-  name: z.string().min(1),
+  ...personNameShape,
+  /** Vor- und Nachname wurden aus einer gemeinsamen Spalte geraten */
+  nameIsSplit: z.boolean(),
   email: z.string().email(),
   phone: z.string().optional().nullable(),
 });
@@ -13,29 +16,36 @@ function normalizeHeader(h: string): string {
   return h.trim().toLowerCase();
 }
 
-export function pickVolunteerRow(row: Record<string, unknown>): {
-  name: string;
-  email: string;
-  phone?: string | null;
-} | null {
+export function pickVolunteerRow(row: Record<string, unknown>): VolunteerRow | null {
   const keys = Object.keys(row);
   const map: Record<string, string> = {};
   for (const k of keys) {
     map[normalizeHeader(k)] = String(row[k] ?? "").trim();
   }
 
-  const name =
+  const firstName = map["vorname"] || map["firstname"] || map["first name"] || "";
+  // Neben einer Spalte „Vorname“ ist „Name“ der Nachname.
+  const separate = "vorname" in map || "firstname" in map || "first name" in map;
+  const lastName =
+    map["nachname"] ||
+    map["familienname"] ||
+    map["lastname"] ||
+    map["last name"] ||
+    (separate ? map["name"] : "") ||
+    "";
+  const combined =
     map["name"] ||
     map["vorname nachname"] ||
     map["vollständiger name"] ||
     map["fullname"] ||
     map["helfer"] ||
     "";
+  const name = lastName ? { firstName, lastName } : separate ? null : combined ? splitName(combined) : null;
   const email = map["email"] || map["e-mail"] || map["mail"] || "";
   const phone = map["telefon"] || map["phone"] || map["tel"] || map["handy"] || "";
 
   if (!name || !email) return null;
-  return { name, email: email.toLowerCase(), phone: phone || null };
+  return { ...name, nameIsSplit: !lastName, email: email.toLowerCase(), phone: phone || null };
 }
 
 export function parseVolunteerExcel(buf: Buffer): {

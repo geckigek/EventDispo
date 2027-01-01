@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AssignmentStatus, CompetingInviteStatus, OfferBundleStatus } from "@prisma/client";
+import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canReadEvent, getWritableEvent } from "@/lib/event-access";
@@ -69,7 +70,7 @@ export async function GET(req: Request, props: Params) {
           }
   }
 
-  const volunteers = canWrite ? await prisma.volunteer.findMany({ orderBy: { fullName: "asc" } }) : [];
+  const volunteers = canWrite ? await prisma.volunteer.findMany({ orderBy: byName }) : [];
   const roster = volunteers.map((volunteer) => ({ volunteer }));
 
   // Absagen aus E-Mail-Anfragen gehen nur die Planung etwas an.

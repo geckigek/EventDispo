@@ -15,7 +15,13 @@ try {
       );
     }
     await prisma.user.create({
-      data: { email, passwordHash: await bcrypt.hash(password, 12), name: "Administrator", role: "ADMIN" },
+      data: {
+        email,
+        passwordHash: await bcrypt.hash(password, 12),
+        lastName: "Administrator",
+        name: "Administrator",
+        role: "ADMIN",
+      },
     });
     console.log(`Administrator ${email} angelegt.`);
   }

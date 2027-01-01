@@ -1,3 +1,4 @@
+import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { loadPastShifts } from "@/lib/station-history";
 import { stationKey } from "@/lib/stations";
@@ -39,7 +40,7 @@ export async function loadPlanningInfo(
     prisma.eventAvailability.findMany({
       where: { eventDayId },
       include: { volunteer: { select: { fullName: true } } },
-      orderBy: { volunteer: { fullName: "asc" } },
+      orderBy: byName.map((volunteer) => ({ volunteer })),
     }),
   ]);
   const stations = new Map(names.map((n) => [n.key, n.station]));

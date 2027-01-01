@@ -1,4 +1,5 @@
 import { AssignmentStatus } from "@prisma/client";
+import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 
 export type DeleteVolunteersResult =
@@ -23,7 +24,7 @@ export async function deleteVolunteers(ids: string[], confirmed: boolean): Promi
           id: { in: ids },
           assignments: { some: { shiftSlot: { shift: { task: { area: { eventDay: { date: { gte: today } } } } } } } },
         },
-        orderBy: { fullName: "asc" },
+        orderBy: byName,
         select: {
           fullName: true,
           assignments: {

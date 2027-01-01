@@ -11,7 +11,7 @@ export default async function KontoPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.userId },
-    select: { id: true, email: true, name: true, role: true, phone: true },
+    select: { id: true, email: true, firstName: true, lastName: true, role: true, phone: true },
   });
 
   if (!user) {

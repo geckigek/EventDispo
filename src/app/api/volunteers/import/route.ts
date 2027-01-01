@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { parseVolunteerExcel } from "@/lib/volunteers-excel";
 import { roleHasPermission } from "@/lib/permissions";
+import { joinName, userNameData, volunteerNameData } from "@/lib/person-name";
 import { autoLinkByEmail } from "@/lib/volunteer-link";
 
 export async function POST(req: Request) {
@@ -37,16 +38,21 @@ export async function POST(req: Request) {
   for (const r of rows) {
     const phone = r.phone ?? undefined;
     await prisma.$transaction(async (tx) => {
-      const existing = await tx.volunteer.findUnique({ where: { email: r.email }, select: { id: true, userId: true } });
+      const existing = await tx.volunteer.findUnique({
+        where: { email: r.email },
+        select: { id: true, userId: true, firstName: true, lastName: true, fullName: true },
+      });
       if (!existing) {
-        await tx.volunteer.create({ data: { fullName: r.name, email: r.email, phone: r.phone ?? null } });
+        await tx.volunteer.create({ data: { ...volunteerNameData(r), email: r.email, phone: r.phone ?? null } });
         if (await autoLinkByEmail(tx, r.email)) linkedCount += 1;
         return;
       }
       // Bestehende Einträge nicht neu verknüpfen, sonst würde ein Import von Admins gelöste Verknüpfungen wiederherstellen.
-      await tx.volunteer.update({ where: { id: existing.id }, data: { fullName: r.name, phone } });
+      // Steht der Name in nur einer Spalte, bleibt eine von Hand korrigierte Aufteilung erhalten.
+      const name = r.nameIsSplit && joinName(r) === existing.fullName ? existing : r;
+      await tx.volunteer.update({ where: { id: existing.id }, data: { ...volunteerNameData(name), phone } });
       if (existing.userId) {
-        await tx.user.update({ where: { id: existing.userId }, data: { name: r.name, phone } });
+        await tx.user.update({ where: { id: existing.userId }, data: { ...userNameData(name), phone } });
       }
     });
   }

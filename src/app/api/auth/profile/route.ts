@@ -3,10 +3,11 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { personNameShape, userNameData, volunteerNameData } from "@/lib/person-name";
 
 const patchSchema = z
   .object({
-    name: z.string().min(1).max(200).optional(),
+    name: z.object(personNameShape).optional(),
     email: z.string().email().max(320).optional(),
     phone: z.union([z.string().max(50), z.literal("")]).optional(),
     currentPassword: z.string().optional(),
@@ -100,7 +101,7 @@ export async function PATCH(req: Request) {
     await tx.user.update({
       where: { id: user.id },
       data: {
-        ...(name !== undefined ? { name: name.trim() } : {}),
+        ...(name && userNameData(name)),
         ...(emailChanging ? { email: emailNorm, emailSelfChangedAt: new Date() } : {}),
         ...(phoneVal !== undefined ? { phone: phoneVal } : {}),
         ...(newPassword ? { passwordHash, sessionVersion: { increment: 1 } } : {}),
@@ -116,7 +117,7 @@ export async function PATCH(req: Request) {
       await tx.volunteer.update({
         where: { id: user.volunteer.id },
         data: {
-          ...(name !== undefined ? { fullName: name.trim() } : {}),
+          ...(name && volunteerNameData(name)),
           ...(syncVolunteerEmail ? { email: emailNorm } : {}),
           ...(phoneVal !== undefined ? { phone: phoneVal } : {}),
         },
@@ -126,7 +127,7 @@ export async function PATCH(req: Request) {
 
   const fresh = await prisma.user.findUnique({
     where: { id: user.id },
-    select: { id: true, email: true, name: true, role: true, phone: true, sessionVersion: true },
+    select: { id: true, email: true, firstName: true, lastName: true, name: true, role: true, phone: true, sessionVersion: true },
   });
   if (!fresh) {
     return NextResponse.json({ error: "Benutzer nicht gefunden" }, { status: 404 });

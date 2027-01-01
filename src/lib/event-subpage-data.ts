@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { AppPermission, AssignmentStatus, EventLifecycleStatus, SelfSignupStatus, SystemRole } from "@prisma/client";
+import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canReadEvent, getWritableEvent } from "@/lib/event-access";
@@ -114,8 +115,8 @@ export async function loadEventSubpageContext(eventId: string): Promise<EventSub
   const [allVolunteers, pendingSignups] = await Promise.all([
     canPlan
       ? prisma.volunteer.findMany({
-          orderBy: { fullName: "asc" },
-          select: { id: true, fullName: true, email: true },
+          orderBy: byName,
+          select: { id: true, firstName: true, lastName: true, email: true },
         })
       : Promise.resolve([]),
     prisma.selfSignupRequest.findMany({

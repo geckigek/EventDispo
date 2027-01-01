@@ -3,13 +3,12 @@ import { z } from "zod";
 import { SystemRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
+import { personNameShape, userNameData, volunteerNameData } from "@/lib/person-name";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const patchSchema = z.object({
-  role: z.nativeEnum(SystemRole),
-});
+const patchSchema = z.union([z.object({ role: z.nativeEnum(SystemRole) }).strict(), z.object(personNameShape).strict()]);
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -29,6 +28,16 @@ export async function PATCH(req: Request, props: Params) {
   const target = await prisma.user.findUnique({ where: { id: params.id } });
   if (!target) {
     return NextResponse.json({ error: "Benutzer nicht gefunden" }, { status: 404 });
+  }
+
+  if ("lastName" in parsed.data) {
+    const name = parsed.data;
+    // Ein verknüpfter Helfer-Eintrag heißt immer wie das Konto.
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: target.id }, data: userNameData(name) }),
+      prisma.volunteer.updateMany({ where: { userId: target.id }, data: volunteerNameData(name) }),
+    ]);
+    return NextResponse.json({ ok: true });
   }
 
   const newRole = parsed.data.role;

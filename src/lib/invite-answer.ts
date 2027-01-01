@@ -50,6 +50,26 @@ export async function acceptInvite(
   return { shiftSlotId: invite.shiftSlotId, supersededVolunteerIds: superseded.map((s) => s.volunteerId) };
 }
 
+/**
+ * Mündliche Zusage, von der Planung eingetragen. Offene Einladungen für den Platz werden geschlossen.
+ * Gibt die Personen zurück, deren Einladung dadurch entfällt; null, wenn der Platz inzwischen geändert wurde.
+ */
+export async function confirmForVolunteer(tx: Tx, shiftSlotId: string, volunteerId: string): Promise<string[] | null> {
+  const { count } = await tx.assignment.updateMany({
+    where: { shiftSlotId, volunteerId, status: AssignmentStatus.DRAFT },
+    data: { status: AssignmentStatus.CONFIRMED },
+  });
+  if (count === 0) return null;
+  await tx.slotCompetingInvite.updateMany({
+    where: { shiftSlotId, volunteerId },
+    data: { status: CompetingInviteStatus.ACCEPTED },
+  });
+  const others = { shiftSlotId, volunteerId: { not: volunteerId }, status: CompetingInviteStatus.PENDING };
+  const superseded = await tx.slotCompetingInvite.findMany({ where: others, select: { volunteerId: true } });
+  await tx.slotCompetingInvite.updateMany({ where: others, data: { status: CompetingInviteStatus.SUPERSEDED } });
+  return superseded.map((s) => s.volunteerId);
+}
+
 /** Absage einer offenen Einladung; gibt einen vorgemerkten Platz wieder frei. */
 export async function declineInvite(
   tx: Tx,

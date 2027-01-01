@@ -6,7 +6,8 @@ import { useEffect, useState, type FormEvent } from "react";
 type UserRow = {
   id: string;
   email: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   role: string;
   phone: string | null;
 };
@@ -23,7 +24,8 @@ function roleLabel(role: string): string {
 
 export default function KontoClient({ initialUser }: { initialUser: UserRow }) {
   const router = useRouter();
-  const [name, setName] = useState(initialUser.name);
+  const [firstName, setFirstName] = useState(initialUser.firstName);
+  const [lastName, setLastName] = useState(initialUser.lastName);
   const [email, setEmail] = useState(initialUser.email);
   const [phone, setPhone] = useState(initialUser.phone ?? "");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -34,10 +36,11 @@ export default function KontoClient({ initialUser }: { initialUser: UserRow }) {
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    setName(initialUser.name);
+    setFirstName(initialUser.firstName);
+    setLastName(initialUser.lastName);
     setEmail(initialUser.email);
     setPhone(initialUser.phone ?? "");
-  }, [initialUser.name, initialUser.email, initialUser.phone]);
+  }, [initialUser.firstName, initialUser.lastName, initialUser.email, initialUser.phone]);
 
   async function saveProfile(e: FormEvent) {
     e.preventDefault();
@@ -45,14 +48,16 @@ export default function KontoClient({ initialUser }: { initialUser: UserRow }) {
     setMsg(null);
 
     const payload: {
-      name?: string;
+      name?: { firstName: string; lastName: string };
       email?: string;
       phone?: string;
       currentPassword?: string;
       newPassword?: string;
     } = {};
 
-    if (name.trim() !== initialUser.name) payload.name = name.trim();
+    if (firstName.trim() !== initialUser.firstName || lastName.trim() !== initialUser.lastName) {
+      payload.name = { firstName, lastName };
+    }
     if (email.trim().toLowerCase() !== initialUser.email.toLowerCase()) {
       payload.email = email.trim();
     }
@@ -108,7 +113,8 @@ export default function KontoClient({ initialUser }: { initialUser: UserRow }) {
       setMsg(data.message ?? "Gespeichert.");
       if (data.user) {
         setEmail(data.user.email);
-        setName(data.user.name);
+        setFirstName(data.user.firstName);
+        setLastName(data.user.lastName);
         setPhone(data.user.phone ?? "");
       }
       setCurrentPassword("");
@@ -151,15 +157,34 @@ export default function KontoClient({ initialUser }: { initialUser: UserRow }) {
         onSubmit={saveProfile}
         className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800"
       >
-        <div>
-          <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Name</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20 dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-brand-blue dark:focus:ring-brand-blue/25"
-            autoComplete="name"
-            required
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="first-name" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+              Vorname
+            </label>
+            <input
+              id="first-name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20 dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-brand-blue dark:focus:ring-brand-blue/25"
+              autoComplete="given-name"
+              maxLength={100}
+            />
+          </div>
+          <div>
+            <label htmlFor="last-name" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+              Nachname
+            </label>
+            <input
+              id="last-name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-blue focus:outline-none focus:ring-2 focus:ring-brand-blue/20 dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100 dark:focus:border-brand-blue dark:focus:ring-brand-blue/25"
+              autoComplete="family-name"
+              maxLength={100}
+              required
+            />
+          </div>
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">E-Mail</label>

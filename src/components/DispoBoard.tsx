@@ -3,6 +3,7 @@
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { AssignmentStatus, DayDispositionKind, ShiftKind } from "@prisma/client";
+import { ConfirmShiftDialog } from "@/components/ConfirmShiftDialog";
 import { ScheduleAreas } from "@/components/ScheduleAreas";
 import { sendWithAgeConfirm } from "@/lib/age-confirm";
 import { windowCoversShift, windowLabel } from "@/lib/availability";
@@ -57,6 +58,7 @@ type Area = {
 };
 
 type DayPayload = {
+  date: string;
   kind: DayDispositionKind;
   setupSignupEnabled: boolean;
   teardownSignupEnabled: boolean;
@@ -130,13 +132,10 @@ function volunteerHasOverlappingAssignmentOnDay(
 }
 
 function rosterMatchesQuery(v: Volunteer, q: string): boolean {
-  const t = q.trim().toLowerCase();
-  if (!t) return false;
-  return (
-    v.fullName.toLowerCase().includes(t) ||
-    v.email.toLowerCase().includes(t) ||
-    (v.phone?.toLowerCase().includes(t) ?? false)
-  );
+  // Jedes Wort muss vorkommen, damit auch „Nachname Vorname“ gefunden wird.
+  const words = q.toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const text = [v.fullName, v.email, v.phone, v.phone?.replace(/\D/g, "")].join(" ").toLowerCase();
+  return words.length > 0 && words.every((w) => text.includes(w));
 }
 
 function AssignmentSlot({
@@ -153,6 +152,7 @@ function AssignmentSlot({
   onSendShiftRequest,
   shiftRequestPending,
   unsentCount,
+  onConfirm,
   onRequestAssign,
 }: {
   slot: Slot;
@@ -169,6 +169,8 @@ function AssignmentSlot({
   shiftRequestPending?: boolean;
   /** Noch nicht angefragte Schichten dieser Person in der ganzen Veranstaltung */
   unsentCount: number;
+  /** Mündliche Zusage eintragen */
+  onConfirm: () => void;
   onRequestAssign: (slotId: string, clientX: number, clientY: number) => void;
 }) {
   const a = slot.assignment;
@@ -217,7 +219,7 @@ function AssignmentSlot({
       tabIndex={canWrite && !slot.isClosed ? 0 : undefined}
       onClick={onSlotSurfaceClick}
       onKeyDown={(e: ReactKeyboardEvent) => {
-        if (!canWrite || slot.isClosed) return;
+        if (!canWrite || slot.isClosed || e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -276,6 +278,15 @@ function AssignmentSlot({
                 : unsentCount > 1
                   ? `Anfrage senden (${unsentCount} Schichten)`
                   : "Anfrage senden"}
+            </button>
+          )}
+          {canWrite && isDraftWithVolunteer && (
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="mx-auto rounded border border-emerald-700 bg-white px-2 py-0.5 text-[9px] font-semibold text-emerald-800 shadow-sm hover:bg-emerald-50 dark:border-emerald-500 dark:bg-slate-800 dark:text-emerald-200 dark:hover:bg-slate-700 sm:text-[10px]"
+            >
+              Zusage eintragen
             </button>
           )}
           {st === "RESERVED_SELF" && (
@@ -485,6 +496,7 @@ export function DispoBoard({
   const [pickerSlotId, setPickerSlotId] = useState<string | null>(null);
   const [pickerAnchor, setPickerAnchor] = useState<{ x: number; y: number } | null>(null);
   const [assignSearch, setAssignSearch] = useState("");
+  const [confirming, setConfirming] = useState<{ slotId: string; volunteer: Volunteer; shift: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -661,6 +673,17 @@ export function DispoBoard({
 
   return (
     <div className="mt-2 min-h-[min(70vh,720px)] w-full">
+      {confirming && (
+        <ConfirmShiftDialog
+          {...confirming}
+          canMail={day.date.slice(0, 10) >= new Intl.DateTimeFormat("sv-SE").format(new Date())}
+          onClose={() => setConfirming(null)}
+          onSaved={() => {
+            setConfirming(null);
+            void load();
+          }}
+        />
+      )}
       <AssignPickerPopover
         open={pickerSlotId != null}
         anchor={pickerAnchor}
@@ -727,6 +750,12 @@ export function DispoBoard({
               selfSignupOverlapBlocked={selfSignupOverlap}
               onSendShiftRequest={() => void sendShiftRequest(sl.id)}
               shiftRequestPending={shiftRequestSlotId === sl.id}
+              onConfirm={() => {
+                const volunteer = sl.assignment?.volunteer;
+                if (!volunteer) return;
+                const label = [area.name, task.name, shiftDisplayLabel(sh.label)].filter(Boolean).join(" · ");
+                setConfirming({ slotId: sl.id, volunteer, shift: `${sh.startTime}–${sh.endTime || "Ende"}, ${label}` });
+              }}
               onRequestAssign={openAssignPicker}
             />
           );

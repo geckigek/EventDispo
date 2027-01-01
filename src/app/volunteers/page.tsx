@@ -5,10 +5,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { inputClass as structureInput, linkButton } from "@/components/structure/styles";
 import { AGE_LABELS } from "@/lib/age";
+import { listName } from "@/lib/person-name";
 import { DeleteVolunteersDialog } from "./DeleteVolunteersDialog";
 import { VolunteerProfileDialog } from "./VolunteerProfileDialog";
 
-type Vol = { id: string; fullName: string; email: string; phone: string | null; age: number | null };
+type Vol = { id: string; firstName: string; lastName: string; fullName: string; email: string; phone: string | null; age: number | null };
 
 const inputClass =
   "mt-1 w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-sky-500 dark:focus:ring-sky-500";
@@ -22,14 +23,16 @@ export default function VolunteersPage() {
   const [canImport, setCanImport] = useState(false);
   const [canManage, setCanManage] = useState(false);
 
-  const [addFullName, setAddFullName] = useState("");
+  const [addFirstName, setAddFirstName] = useState("");
+  const [addLastName, setAddLastName] = useState("");
   const [addEmail, setAddEmail] = useState("");
   const [addPhone, setAddPhone] = useState("");
   const [addBusy, setAddBusy] = useState(false);
   const [addErr, setAddErr] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<Vol | null>(null);
-  const [editFullName, setEditFullName] = useState("");
+  const [editFirstName, setEditFirstName] = useState("");
+  const [editLastName, setEditLastName] = useState("");
   const [editEmail, setEditEmail] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editBusy, setEditBusy] = useState(false);
@@ -87,7 +90,8 @@ export default function VolunteersPage() {
 
   function openEdit(v: Vol) {
     setEditing(v);
-    setEditFullName(v.fullName);
+    setEditFirstName(v.firstName);
+    setEditLastName(v.lastName);
     setEditEmail(v.email);
     setEditPhone(v.phone ?? "");
     setEditErr(null);
@@ -130,7 +134,8 @@ export default function VolunteersPage() {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fullName: addFullName.trim(),
+          firstName: addFirstName,
+          lastName: addLastName,
           email: addEmail.trim(),
           phone: addPhone.trim() || undefined,
         }),
@@ -140,7 +145,8 @@ export default function VolunteersPage() {
         setAddErr(data.error ?? "Speichern fehlgeschlagen.");
         return;
       }
-      setAddFullName("");
+      setAddFirstName("");
+      setAddLastName("");
       setAddEmail("");
       setAddPhone("");
       setMsg(data.message ?? "Person angelegt.");
@@ -161,7 +167,7 @@ export default function VolunteersPage() {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fullName: editFullName.trim(),
+          name: { firstName: editFirstName, lastName: editLastName },
           email: editEmail.trim(),
           phone: editPhone.trim() === "" ? null : editPhone.trim(),
         }),
@@ -283,7 +289,7 @@ export default function VolunteersPage() {
                           </td>
                         )}
                         <td className="px-3 py-2 text-slate-600 [overflow-wrap:anywhere] dark:text-slate-400">
-                          <span className="block font-medium text-slate-900 dark:text-slate-100">{v.fullName}</span>
+                          <span className="block font-medium text-slate-900 dark:text-slate-100">{listName(v)}</span>
                           <span className="block">{v.email}</span>
                           {v.phone && <span className="block">{v.phone}</span>}
                           {v.age !== null && <span className="block">Alter: {AGE_LABELS[v.age]}</span>}
@@ -329,20 +335,34 @@ export default function VolunteersPage() {
                 <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Person hinzufügen</h2>
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                    Einzelnen Helfer mit Name, E-Mail und optionaler Telefonnummer in den globalen Pool eintragen.
+                    Einzelnen Helfer mit Vor- und Nachname, E-Mail und optionaler Telefonnummer in den globalen Pool eintragen.
                   </p>
                   <form className="mt-4 space-y-3" onSubmit={onAddPerson}>
                     <div>
-                      <label htmlFor="add-name" className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        Name
+                      <label htmlFor="add-first" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                        Vorname
                       </label>
                       <input
-                        id="add-name"
+                        id="add-first"
                         className={inputClass}
-                        value={addFullName}
-                        onChange={(e) => setAddFullName(e.target.value)}
+                        value={addFirstName}
+                        onChange={(e) => setAddFirstName(e.target.value)}
+                        maxLength={100}
+                        autoComplete="off"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="add-last" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                        Nachname
+                      </label>
+                      <input
+                        id="add-last"
+                        className={inputClass}
+                        value={addLastName}
+                        onChange={(e) => setAddLastName(e.target.value)}
+                        maxLength={100}
                         required
-                        autoComplete="name"
+                        autoComplete="off"
                       />
                     </div>
                     <div>
@@ -388,7 +408,7 @@ export default function VolunteersPage() {
                 <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Helfer importieren (Excel)</h2>
                   <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                    Erwartete Spalten: Name, E-Mail, Telefon (Überschriften flexibel, z. B. „Name“, „Email“, „Telefon“).
+                    Erwartete Spalten: Vorname, Nachname, E-Mail, Telefon. Eine gemeinsame Spalte „Name“ wird automatisch aufgeteilt.
                   </p>
                   <input
                     type="file"
@@ -443,14 +463,27 @@ export default function VolunteersPage() {
                 </p>
                 <form className="mt-4 space-y-3" onSubmit={onSaveEdit}>
                   <div>
-                    <label htmlFor="edit-name" className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                      Name
+                    <label htmlFor="edit-first" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                      Vorname
                     </label>
                     <input
-                      id="edit-name"
+                      id="edit-first"
                       className={inputClass}
-                      value={editFullName}
-                      onChange={(e) => setEditFullName(e.target.value)}
+                      value={editFirstName}
+                      onChange={(e) => setEditFirstName(e.target.value)}
+                      maxLength={100}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="edit-last" className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                      Nachname
+                    </label>
+                    <input
+                      id="edit-last"
+                      className={inputClass}
+                      value={editLastName}
+                      onChange={(e) => setEditLastName(e.target.value)}
+                      maxLength={100}
                       required
                     />
                   </div>

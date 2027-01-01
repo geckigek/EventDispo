@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { listName } from "@/lib/person-name";
 import { PasswordResetModal } from "./PasswordResetModal";
+import { RenameUserModal } from "./RenameUserModal";
 
 type VolunteerRef = { id: string; fullName: string; email: string };
+type UnlinkedVolunteer = VolunteerRef & { firstName: string; lastName: string };
 
 type UserRow = {
   id: string;
   email: string;
+  firstName: string;
+  lastName: string;
   name: string;
   role: string;
   phone: string | null;
@@ -28,7 +33,8 @@ function roleSelectLabel(role: string): string {
 }
 
 const emptyCreateForm = {
-  name: "",
+  firstName: "",
+  lastName: "",
   email: "",
   password: "",
   phone: "",
@@ -43,11 +49,12 @@ const createLabelClass =
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserRow[] | null>(null);
-  const [unlinkedVolunteers, setUnlinkedVolunteers] = useState<VolunteerRef[]>([]);
+  const [unlinkedVolunteers, setUnlinkedVolunteers] = useState<UnlinkedVolunteer[]>([]);
   /** Konto, für das gerade ein Helfer-Eintrag ausgewählt wird */
   const [linkingId, setLinkingId] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [resetUser, setResetUser] = useState<UserRow | null>(null);
+  const [renameUser, setRenameUser] = useState<UserRow | null>(null);
   const [linkAllPending, setLinkAllPending] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -84,7 +91,8 @@ export default function AdminUsersPage() {
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          name: createForm.name,
+          firstName: createForm.firstName,
+          lastName: createForm.lastName,
           email: createForm.email,
           password: createForm.password,
           phone: createForm.phone.trim() || undefined,
@@ -240,13 +248,22 @@ export default function AdminUsersPage() {
             </h3>
             <div className="mt-4 grid gap-5 sm:grid-cols-2">
               <label className={createLabelClass}>
-                <span>Name</span>
+                <span>Vorname</span>
+                <input
+                  maxLength={100}
+                  value={createForm.firstName}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, firstName: e.target.value }))}
+                  className={createFieldClass}
+                />
+              </label>
+              <label className={createLabelClass}>
+                <span>Nachname</span>
                 <input
                   required
-                  value={createForm.name}
-                  onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
+                  maxLength={100}
+                  value={createForm.lastName}
+                  onChange={(e) => setCreateForm((f) => ({ ...f, lastName: e.target.value }))}
                   className={createFieldClass}
-                  placeholder="Vor- und Nachname"
                 />
               </label>
               <label className={createLabelClass}>
@@ -261,7 +278,7 @@ export default function AdminUsersPage() {
                   placeholder="name@beispiel.de"
                 />
               </label>
-              <label className={`${createLabelClass} sm:col-span-2`}>
+              <label className={createLabelClass}>
                 <span>
                   Telefon{" "}
                   <span className="font-normal text-slate-500 dark:text-slate-400">(optional)</span>
@@ -374,7 +391,17 @@ export default function AdminUsersPage() {
           <tbody>
             {users.map((u) => (
               <tr key={u.id} className="border-b border-slate-100 dark:border-slate-700">
-                <td className="px-3 py-2 text-slate-900 dark:text-slate-100">{u.name}</td>
+                <td className="px-3 py-2 text-slate-900 dark:text-slate-100">
+                  {listName(u)}
+                  <button
+                    type="button"
+                    onClick={() => setRenameUser(u)}
+                    aria-label={`Namen von ${u.name} ändern`}
+                    className="ml-3 text-xs font-medium text-brand-blue hover:underline dark:text-sky-400"
+                  >
+                    Ändern
+                  </button>
+                </td>
                 <td className="px-3 py-2 text-slate-600 dark:text-slate-400">
                   {u.email}
                   {u.emailSelfChangedAt && (
@@ -428,7 +455,7 @@ export default function AdminUsersPage() {
                         </option>
                         {unlinkedVolunteers.map((v) => (
                           <option key={v.id} value={v.id}>
-                            {v.fullName} ({v.email})
+                            {listName(v)} ({v.email})
                           </option>
                         ))}
                       </select>
@@ -474,6 +501,17 @@ export default function AdminUsersPage() {
         </table>
       </div>
 
+      {renameUser && (
+        <RenameUserModal
+          user={renameUser}
+          onClose={() => setRenameUser(null)}
+          onSaved={() => {
+            setRenameUser(null);
+            setMsg("Name gespeichert.");
+            void load();
+          }}
+        />
+      )}
       {resetUser && <PasswordResetModal user={resetUser} onClose={() => setResetUser(null)} />}
     </div>
   );

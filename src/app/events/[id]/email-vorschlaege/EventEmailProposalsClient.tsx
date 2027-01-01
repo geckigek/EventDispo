@@ -6,6 +6,7 @@ import { de } from "date-fns/locale";
 import { useEffect, useState } from "react";
 import { sendWithAgeConfirm } from "@/lib/age-confirm";
 import { EVENT_LIFECYCLE_LABELS } from "@/lib/event-lifecycle";
+import { listName } from "@/lib/person-name";
 import type { EventPayload, RosterVol } from "../types";
 
 export default function EventEmailProposalsClient({
@@ -139,7 +140,7 @@ export default function EventEmailProposalsClient({
               <option value="">— wählen —</option>
               {rosterVolunteers.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.fullName} ({v.email})
+                  {listName(v)} ({v.email})
                 </option>
               ))}
             </select>
@@ -198,7 +199,7 @@ export default function EventEmailProposalsClient({
             >
               {rosterVolunteers.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.fullName}
+                  {listName(v)}
                 </option>
               ))}
             </select>

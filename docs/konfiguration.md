@@ -81,16 +81,21 @@ Beim Einteilen zeigt die Personensuche im Schichtplan Wünsche und bisherige Ein
 
 Altersstufe, Wünsche und Zeiten sehen nur Personen, die planen, nicht die Helfer.
 
+## Mündliche Zusagen eintragen
+
+Wer persönlich oder am Telefon zugesagt hat, braucht keine Anfrage per E-Mail: Klicke im Schichtplan auf den Platz, wähle die Person aus und dann „Zusage eintragen“. Auf Wunsch geht eine Bestätigung mit Absage-Link per E-Mail raus. Das geht auch, wenn die Anfrage schon verschickt ist und die Antwort am Telefon kommt. Die Person muss im Helfer-Pool stehen.
+
 ## Helfer aus Excel importieren
 
 Unter *Helfer* lassen sich Personen aus einer `.xlsx`- oder `.xls`-Datei übernehmen. Gelesen wird das erste Tabellenblatt, die erste Zeile enthält die Überschriften:
 
-| Name | E-Mail | Telefon |
-|---|---|---|
-| Erika Mustermann | erika.mustermann@example.com | 030 23125001 |
+| Vorname | Nachname | E-Mail | Telefon |
+|---|---|---|---|
+| Erika | Mustermann | erika.mustermann@example.com | 030 23125001 |
 
-- **Name und E-Mail sind Pflicht.** Unvollständige Zeilen werden übersprungen und nach dem Import gemeldet.
-- Die Telefonnummer ist optional.
+- **Nachname und E-Mail sind Pflicht.** Unvollständige Zeilen werden übersprungen und nach dem Import gemeldet.
+- Vorname und Telefonnummer sind optional.
+- Gibt es statt Vor- und Nachname nur eine Spalte „Name“, wird das letzte Wort zum Nachnamen. Zusätze wie „von“ oder „van der“ gehören dazu. Bei Doppelnamen ohne Bindestrich solltest du nachsehen.
 - Gibt es die E-Mail-Adresse schon, aktualisiert der Import den vorhandenen Eintrag.
 
 Als Vorlage kannst du [HelferExample.xlsx](../HelferExample.xlsx) verwenden.
