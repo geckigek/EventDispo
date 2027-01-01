@@ -12,7 +12,7 @@ export type SessionData = {
   user?: SessionUser;
 };
 
-function sessionSecret(): string {
+export function sessionSecret(): string {
   const s = process.env.SESSION_SECRET;
   if (s && s.length >= 32) return s;
   if (process.env.NODE_ENV === "production") {

@@ -90,6 +90,7 @@ model AppSettings {
   smtpHost         String?
   smtpPort         Int?
   smtpUser         String?
+  /// Verschlüsselt, siehe src/lib/smtp-password.ts
   smtpPass         String?
   smtpFrom         String?
   /// STARTTLS (587), SSL/SMTPS (465), oder keine Verschlüsselung
@@ -120,6 +121,16 @@ model User {
 
   eventsCreated Event[] @relation("EventCreator")
   volunteer     Volunteer?
+  passwordResetToken PasswordResetToken?
+}
+
+/// Link für „Passwort vergessen“, höchstens einer pro Konto
+model PasswordResetToken {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SHA-256 des Tokens; der Link selbst steht nur in der E-Mail
+  tokenHash String   @unique
+  expiresAt DateTime
 }
 
 model Volunteer {

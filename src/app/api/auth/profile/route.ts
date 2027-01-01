@@ -107,6 +107,11 @@ export async function PATCH(req: Request) {
       },
     });
 
+    if (emailChanging || newPassword) {
+      // Ein noch offener Link ging an die alte Adresse oder ist überholt.
+      await tx.passwordResetToken.deleteMany({ where: { userId: user.id } });
+    }
+
     if (user.volunteer) {
       await tx.volunteer.update({
         where: { id: user.volunteer.id },

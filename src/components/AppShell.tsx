@@ -19,9 +19,9 @@ const ADMIN_ITEMS: NavItem[] = [
   { href: "/admin/branding", label: "Branding", icon: "image" },
 ];
 
-/** Seiten ohne Seitenleiste: Start und öffentliche Links aus E-Mails. */
+/** Seiten ohne Seitenleiste: Start, „Passwort vergessen“ und öffentliche Links aus E-Mails. */
 function isPublicPath(p: string) {
-  return p === "/" || p.startsWith("/a/") || p.startsWith("/p/");
+  return p === "/" || p.startsWith("/a/") || p.startsWith("/p/") || p.startsWith("/passwort-");
 }
 
 const mainDarkText =

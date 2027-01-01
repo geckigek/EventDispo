@@ -5,6 +5,7 @@ import type { Transporter } from "nodemailer";
 import { getSiteBranding } from "@/lib/branding";
 import { EMAIL_LOGO_CID, EMAIL_LOGO_SLOT, emailLogoHtml } from "@/lib/email-layout";
 import { prisma } from "@/lib/prisma";
+import { decryptSmtpPassword } from "@/lib/smtp-password";
 import {
   type SmtpEncryptionMode,
   isSmtpEncryptionMode,
@@ -23,7 +24,8 @@ export type ResolvedSmtp = {
   host: string;
   port: number;
   user: string;
-  pass: string;
+  /** null = gespeichert, aber nicht lesbar, weil SESSION_SECRET geändert wurde */
+  pass: string | null;
   from: string;
   encryption: SmtpEncryptionMode;
 };
@@ -50,7 +52,7 @@ function resolveEncryption(
 
 function createTransportForEncryption(cfg: ResolvedSmtp): Transporter {
   const { host, port, user, pass, encryption } = cfg;
-  const auth = { user, pass };
+  const auth = { user, pass: pass ?? "" };
 
   if (encryption === "SSL") {
     return nodemailer.createTransport({ host, port, secure: true, auth });
@@ -86,7 +88,7 @@ export async function resolveSmtpConfig(): Promise<ResolvedSmtp | null> {
   const user = (row?.smtpUser?.trim() || process.env.SMTP_USER?.trim() || "") || "";
   const pass =
     row?.smtpPass != null && row.smtpPass !== ""
-      ? row.smtpPass
+      ? decryptSmtpPassword(row.smtpPass)
       : (process.env.SMTP_PASS ?? "");
   const from =
     (row?.smtpFrom?.trim() || process.env.SMTP_FROM?.trim() || "") || "EventDispo <noreply@localhost>";
@@ -120,6 +122,13 @@ export async function sendMail(input: SendMailInput): Promise<{ ok: boolean; ski
   if (!cfg) {
     console.info("[mail] SMTP nicht konfiguriert, E-Mail nicht gesendet:", input.to, input.subject);
     return { ok: true, skipped: true };
+  }
+
+  if (cfg.pass === null) {
+    console.error("[mail] Gespeichertes SMTP-Passwort ist nicht lesbar (SESSION_SECRET geändert?).");
+    throw new Error(
+      "Das gespeicherte SMTP-Passwort ist nicht mehr lesbar, weil SESSION_SECRET geändert wurde. Bitte gib es in den SMTP-Einstellungen neu ein.",
+    );
   }
 
   const transporter = createTransportForEncryption(cfg);

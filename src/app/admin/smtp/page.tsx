@@ -15,6 +15,7 @@ type SmtpState = {
   smtpEncryption: SmtpEncryptionMode;
   smtpPass: string;
   smtpPassSet: boolean;
+  smtpPassUnreadable: boolean;
 };
 
 function normalizeEncryption(v: string | null | undefined): SmtpEncryptionMode {
@@ -32,6 +33,7 @@ export default function AdminSmtpPage() {
     smtpEncryption: "STARTTLS",
     smtpPass: "",
     smtpPassSet: false,
+    smtpPassUnreadable: false,
   });
   const [testTo, setTestTo] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -51,6 +53,7 @@ export default function AdminSmtpPage() {
       smtpEncryption: normalizeEncryption(data.smtpEncryption),
       smtpPass: "",
       smtpPassSet: !!data.smtpPassSet,
+      smtpPassUnreadable: !!data.smtpPassUnreadable,
     });
   }, []);
 
@@ -248,9 +251,13 @@ export default function AdminSmtpPage() {
               placeholder={form.smtpPassSet ? "Neues Passwort (leer = unverändert)" : "optional, falls nicht in .env"}
               autoComplete="new-password"
             />
-            {form.smtpPassSet ? (
+            {form.smtpPassUnreadable ? (
+              <span className="text-xs font-medium leading-relaxed text-red-700 dark:text-red-400">
+                Das gespeicherte Passwort ist nicht mehr lesbar, weil SESSION_SECRET geändert wurde. Bitte gib es neu ein.
+              </span>
+            ) : form.smtpPassSet ? (
               <span className="text-xs font-normal leading-relaxed text-slate-500 dark:text-slate-400">
-                Es ist ein Passwort in der Datenbank gespeichert. Leer lassen, um es beizubehalten.
+                Es ist ein Passwort verschlüsselt gespeichert. Leer lassen, um es beizubehalten.
               </span>
             ) : (
               <span className="text-xs font-normal leading-relaxed text-slate-500 dark:text-slate-400">

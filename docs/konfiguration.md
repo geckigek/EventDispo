@@ -10,7 +10,7 @@ Die Datei liegt im selben Ordner wie `docker-compose.prod.yml`. Nach einer Ände
 |---|---|---|
 | `APP_URL` | ja | Vollständige öffentliche Adresse, z. B. `https://dispo.example.org`. Wird für Links in E-Mails verwendet. |
 | `POSTGRES_PASSWORD` | ja | Passwort der Datenbank, nur Buchstaben und Ziffern. Nach dem ersten Start nicht mehr ändern. |
-| `SESSION_SECRET` | ja | Zufälliger Wert mit mindestens 32 Zeichen, der Anmeldungen schützt. Wird er geändert, müssen sich alle neu anmelden. |
+| `SESSION_SECRET` | ja | Zufälliger Wert mit mindestens 32 Zeichen, der Anmeldungen schützt. Verschlüsselt außerdem das gespeicherte SMTP-Passwort. Wird er geändert, müssen sich alle neu anmelden, und das SMTP-Passwort muss neu eingegeben werden. |
 | `ADMIN_EMAIL` | beim ersten Start | E-Mail-Adresse des ersten Administrators |
 | `ADMIN_PASSWORD` | beim ersten Start | Passwort dazu, mindestens 10 Zeichen |
 | `COMPOSE_FILE` | empfohlen | `docker-compose.prod.yml`. Ohne diese Zeile musst du bei jedem Befehl `-f docker-compose.prod.yml` angeben. |
@@ -40,7 +40,8 @@ Speichere die Einstellungen und schick dir auf derselben Seite eine **Testmail**
 Hinweise:
 
 - `SMTP_*`-Werte in der `.env` werden von `docker-compose.prod.yml` nicht an die Anwendung weitergegeben. Maßgeblich sind die Einstellungen in der Anwendung.
-- Das SMTP-Passwort liegt unverschlüsselt in der Datenbank und damit auch in jeder Datensicherung. Verwende am besten ein eigenes Postfach nur für EventDispo.
+- Das SMTP-Passwort wird verschlüsselt gespeichert (ab Version 0.5). Der Schlüssel stammt aus `SESSION_SECRET` in der `.env`. Wer Datenbank und `.env` hat, kann es also lesen. Verwende am besten ein eigenes Postfach nur für EventDispo.
+- Sicherungen aus Versionen vor 0.5 enthalten das Passwort noch im Klartext. Ändere es beim E-Mail-Anbieter, falls solche Sicherungen in fremde Hände gelangt sein könnten.
 
 ## Rollen und Rechte
 

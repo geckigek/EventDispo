@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -92,6 +93,11 @@ export function LoginForm() {
       <button type="submit" disabled={pending} className="btn-primary h-12 w-full text-base">
         {pending ? "Bitte warten…" : "Anmelden"}
       </button>
+      <p className="text-sm">
+        <Link href="/passwort-vergessen" className="font-medium text-brand-blue hover:underline dark:text-sky-400">
+          Passwort vergessen?
+        </Link>
+      </p>
     </form>
   );
 }

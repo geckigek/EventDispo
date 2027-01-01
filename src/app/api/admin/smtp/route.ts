@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
 import { SMTP_ENCRYPTION_MODES } from "@/lib/smtp-encryption";
+import { decryptSmtpPassword, encryptSmtpPassword } from "@/lib/smtp-password";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -40,6 +41,7 @@ export async function GET() {
     smtpFrom: row?.smtpFrom ?? "",
     smtpEncryption: row?.smtpEncryption ?? null,
     smtpPassSet: !!(row?.smtpPass && row.smtpPass.length > 0),
+    smtpPassUnreadable: !!row?.smtpPass && decryptSmtpPassword(row.smtpPass) === null,
   });
 }
 
@@ -77,7 +79,7 @@ export async function PATCH(req: Request) {
   if (d.clearSmtpPass) {
     data.smtpPass = null;
   } else if (d.smtpPass !== undefined && d.smtpPass.length > 0) {
-    data.smtpPass = d.smtpPass;
+    data.smtpPass = encryptSmtpPassword(d.smtpPass);
   }
 
   if (Object.keys(data).length === 0) {
@@ -111,5 +113,6 @@ export async function PATCH(req: Request) {
     smtpFrom: row?.smtpFrom ?? "",
     smtpEncryption: row?.smtpEncryption ?? null,
     smtpPassSet: !!(row?.smtpPass && row.smtpPass.length > 0),
+    smtpPassUnreadable: !!row?.smtpPass && decryptSmtpPassword(row.smtpPass) === null,
   });
 }

@@ -99,6 +99,14 @@ Sind viele Personen gleichzeitig betroffen, gibt ein eigener Reverse Proxy vermu
 | Anmeldung abgelehnt | Benutzername und Passwort prüfen, eventuell ist ein App-Passwort nötig. |
 | Absender abgelehnt | Die Absenderadresse muss zum Postfach gehören. |
 
+### „Das gespeicherte SMTP-Passwort ist nicht mehr lesbar“
+
+`SESSION_SECRET` in der `.env` wurde geändert, zum Beispiel beim Umzug ohne die alte `.env`. Gib das Passwort unter *Administration → E-Mail (SMTP)* neu ein.
+
+### „Passwort vergessen“ verschickt keine E-Mail
+
+Die Seite verrät absichtlich nicht, ob es ein Konto zu der Adresse gibt. Prüfe unter *Administration → Benutzer*, ob die Adresse stimmt. Pro Adresse werden höchstens drei E-Mails in 15 Minuten verschickt. Kommt auch die Testmail nicht an, gelten die Hinweise unter [Es kommen keine E-Mails an](#es-kommen-keine-e-mails-an).
+
 ### Links in E-Mails führen zur falschen Adresse
 
 `APP_URL` in der `.env` stimmt nicht. Korrigiere den Wert und führe `docker compose up -d` aus. Bereits verschickte E-Mails ändern sich dadurch nicht.

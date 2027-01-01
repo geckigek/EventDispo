@@ -62,7 +62,7 @@ Für eine tägliche Sicherung um 3 Uhr öffne `crontab -e` und ergänze diese Ze
 0 3 * * * /home/benutzer/eventdispo/sicherung.sh >> /home/benutzer/eventdispo/sicherung.log 2>&1
 ```
 
-Kopiere die Sicherungen regelmäßig auf ein anderes Gerät, sonst sind sie bei einem Ausfall des Servers ebenfalls verloren. Sie enthalten persönliche Daten der Helfer und Zugangsdaten, bewahre sie deshalb geschützt auf.
+Kopiere die Sicherungen regelmäßig auf ein anderes Gerät, sonst sind sie bei einem Ausfall des Servers ebenfalls verloren. Sie enthalten persönliche Daten der Helfer und mit der `.env` auch alle Geheimnisse, bewahre sie deshalb geschützt auf.
 
 ## Sicherung wiederherstellen
 
@@ -141,7 +141,12 @@ Lösch den alten Server erst, wenn auf dem neuen alles funktioniert.
 
 ## Passwort zurücksetzen
 
-Wer sein Passwort kennt, ändert es unter *Mein Konto*. Hat jemand es vergessen, setzt ein Administrator es unter *Administration → Benutzer* zurück (ab Version 0.4). Dabei wird die Person auf allen Geräten abgemeldet.
+Wer sein Passwort kennt, ändert es unter *Mein Konto*. Für vergessene Passwörter gibt es zwei Wege:
+
+- **Selbst per E-Mail:** Der Link „Passwort vergessen?“ auf der Anmeldeseite verschickt einen Link, der eine Stunde lang gilt (ab Version 0.5). Dafür muss der [E-Mail-Versand](konfiguration.md#e-mail-versand) eingerichtet sein.
+- **Durch einen Administrator:** unter *Administration → Benutzer* (ab Version 0.4).
+
+In beiden Fällen wird die Person auf allen Geräten abgemeldet.
 
 Kommt kein Administrator mehr in die Anwendung, hilft der Zugang zum Server (ab Version 0.4):
 

@@ -33,10 +33,11 @@ export async function PUT(req: Request, props: Params) {
     return NextResponse.json({ error: "Benutzer nicht gefunden" }, { status: 404 });
   }
 
-  await prisma.user.update({
-    where: { id },
-    data: { passwordHash: await hashPassword(parsed.data.password), sessionVersion: { increment: 1 } },
-  });
+  const passwordHash = await hashPassword(parsed.data.password);
+  await prisma.$transaction([
+    prisma.user.update({ where: { id }, data: { passwordHash, sessionVersion: { increment: 1 } } }),
+    prisma.passwordResetToken.deleteMany({ where: { userId: id } }),
+  ]);
   clearLoginAttempts(target.email);
   return NextResponse.json({ ok: true });
 }

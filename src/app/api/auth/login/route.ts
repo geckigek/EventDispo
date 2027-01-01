@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { clientIp } from "@/lib/ip";
 import { loginSucceeded, startLoginAttempt } from "@/lib/login-limit";
 import { verifyAgainstDummy, verifyPassword } from "@/lib/password";
+import { waitText } from "@/lib/rate-limit";
 import { getAppSession } from "@/lib/api-session";
 
 const bodySchema = z.object({
@@ -22,11 +23,8 @@ export async function POST(req: Request) {
   const ip = clientIp(req);
   const waitSeconds = startLoginAttempt(email, ip);
   if (waitSeconds !== null) {
-    const minutes = Math.ceil(waitSeconds / 60);
     return NextResponse.json(
-      {
-        error: `Zu viele Anmeldeversuche. Bitte warte ${minutes === 1 ? "eine Minute" : `${minutes} Minuten`} und versuche es dann erneut.`,
-      },
+      { error: `Zu viele Anmeldeversuche. Bitte warte ${waitText(waitSeconds)} und versuche es dann erneut.` },
       { status: 429, headers: { "Retry-After": String(waitSeconds) } },
     );
   }
