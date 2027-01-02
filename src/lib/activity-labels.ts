@@ -49,6 +49,7 @@ export const ACTIVITY_GROUPS = {
       "volunteer.updated": "Helfer geändert",
       "volunteer.deleted": "Helfer gelöscht",
       "volunteer.imported": "Helfer importiert",
+      "volunteer.exported": "Helfer exportiert",
     },
   },
   catalog: {

@@ -8,6 +8,7 @@ import { AGE_LABELS } from "@/lib/age";
 import { listName } from "@/lib/person-name";
 import { DeleteVolunteersDialog } from "./DeleteVolunteersDialog";
 import { VolunteerProfileDialog } from "./VolunteerProfileDialog";
+import { YamlTransfer } from "./YamlTransfer";
 
 type Vol = { id: string; firstName: string; lastName: string; fullName: string; email: string; phone: string | null; age: number | null };
 
@@ -207,7 +208,7 @@ export default function VolunteersPage() {
             </p>
           )}
 
-          <div className={`mt-6 grid gap-6 ${canManage || canImport ? "lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start" : ""}`}>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
             <section className="panel min-w-0">
               <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                 Im Pool: {total} {total === 1 ? "Person" : "Personen"}
@@ -329,8 +330,7 @@ export default function VolunteersPage() {
               </div>
             </section>
 
-            {(canManage || canImport) && (
-              <div className="space-y-6">
+            <div className="space-y-6">
               {canManage && (
                 <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
                   <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Person hinzufügen</h2>
@@ -418,8 +418,16 @@ export default function VolunteersPage() {
                   />
                 </section>
               )}
-              </div>
-            )}
+              <YamlTransfer
+                total={total}
+                selectedIds={selectedVols.map((v) => v.id)}
+                canImport={canImport}
+                onImported={(message) => {
+                  setMsg(message);
+                  void load();
+                }}
+              />
+            </div>
           </div>
 
           {profileOf && (

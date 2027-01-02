@@ -51,7 +51,7 @@ Konten legst du unter *Administration → Benutzer* an. Teile das Passwort der P
 |---|:---:|:---:|:---:|:---:|
 | Helfer-Pool einsehen | ✓ | ✓ | – | – |
 | Helfer-Pool bearbeiten | ✓ | ✓ | – | – |
-| Helfer aus Excel importieren | ✓ | ✓ | – | – |
+| Helfer importieren (Excel, YAML) | ✓ | ✓ | – | – |
 | Veranstaltungen anlegen | ✓ | ✓ | ✓ | – |
 | Schichtplan und Status aller Veranstaltungen bearbeiten | ✓ | ✓ | ✓ | – |
 | Eigene Veranstaltungen löschen | ✓ | – | ✓ | – |
@@ -172,6 +172,38 @@ Unter *Helfer* lassen sich Personen aus einer `.xlsx`- oder `.xls`-Datei überne
 - Gibt es die E-Mail-Adresse schon, aktualisiert der Import den vorhandenen Eintrag.
 
 Als Vorlage kannst du [HelferExample.xlsx](../HelferExample.xlsx) verwenden.
+
+## Helfer als YAML exportieren und importieren
+
+Mit einer YAML-Datei sicherst du den Helfer-Pool, bearbeitest viele Einträge im Texteditor oder überträgst sie in eine andere EventDispo-Installation. Die Datei kann auch das Profil enthalten, also Altersstufe, Tags und Stationswünsche.
+
+**Exportieren:** Unter *Helfer* im Kasten *YAML-Datei*. Ohne Auswahl werden alle exportiert, sonst nur die angehakten Personen. Eine einzelne Person exportierst du auch unter *Profil → Als YAML exportieren*.
+
+**Importieren:** Im selben Kasten die Datei auswählen. Du siehst zuerst, wer neu ist, was sich ändert und welche Einträge fehlerhaft sind. Gespeichert wird erst nach deiner Bestätigung. Unter *Profil → Aus YAML laden* übernimmst du nur das Profil einer Person in das Formular und speicherst dort.
+
+```yaml
+version: 1
+helfer:
+  - vorname: Erika
+    nachname: Mustermann
+    email: erika.mustermann@example.com
+    telefon: 030 23125001
+    profil:
+      alter: Ab 18
+      tags: [Ofen, Kasse]
+      gern: [Grill]
+      bitte_nicht: [Theke]
+```
+
+- **Zugeordnet wird über die E-Mail-Adresse.** Gibt es sie schon, wird der Eintrag geändert, sonst neu angelegt. Gelöscht wird beim Import niemand.
+- **Nachname und E-Mail sind Pflicht.** Fehlt ein anderes Feld, bleibt die bisherige Angabe stehen. Mit `null` oder `[]` löschst du sie.
+- **alter** ist „Unter 16“, „16 oder 17“, „Ab 18“ oder `null` für nicht bekannt.
+- **gern** und **bitte_nicht** enthalten Namen aus dem Stationskatalog. Unbekannte Stationen werden gemeldet und ausgelassen. Lege sie bei einem Umzug vorher an.
+- Ist ein Eintrag mit einem Benutzerkonto verknüpft, ändern sich Name und Telefonnummer auch dort. Passwörter, Rollen und bisherige Einsätze stehen nicht in der Datei.
+
+Exportieren kann, wer den Helfer-Pool einsehen darf. Der Import braucht das Recht „Helfer importieren“, für Profile zusätzlich „Helfer-Pool bearbeiten“. Beides steht im Protokoll.
+
+Die Datei enthält unverschlüsselte persönliche Daten. Bewahre sie geschützt auf und lösche sie, wenn du sie nicht mehr brauchst. Eine vollständige [Datensicherung](betrieb.md#daten-sichern) ersetzt sie nicht.
 
 ## Logo und Favicon
 

@@ -13,7 +13,7 @@ Personaldisposition und Schichtplanung für Vereinsveranstaltungen: Schichten pl
 - **Nachrücken nach einer Absage:** auf Wunsch wird die nächste passende Person vorgemerkt oder gleich angefragt
 - **Selbstanmeldung** für Helfer mit Konto, mit Freigabe durch die Planung
 - **Meine Schichten und Benachrichtigungen:** Helfer sehen ihre nächsten Einsätze, die Glocke meldet offene Anfragen, Zusagen und Absagen
-- **Helfer-Pool** für alle Veranstaltungen, mit Import aus Excel
+- **Helfer-Pool** für alle Veranstaltungen, mit Import aus Excel sowie Import und Export als YAML, auch mit Profil
 - **Stationen und Profile:** Altersgrenzen, Wünsche und bisherige Einsätze helfen beim Einteilen
 - **Vorlagen** für wiederkehrende Veranstaltungen
 - **Freigabe und Infomail:** öffentlicher Link zum Plan und E-Mail im Vereinsdesign mit den eigenen Schichten, Kalenderdateien und PDF-Anhängen

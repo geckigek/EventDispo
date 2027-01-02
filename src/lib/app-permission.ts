@@ -14,7 +14,7 @@ export const ALL_APP_PERMISSIONS: AppPermission[] = [
 export const PERMISSION_LABELS: Record<AppPermission, string> = {
   VOLUNTEERS_POOL_VIEW: "Helfer-Pool einsehen",
   VOLUNTEERS_POOL_MANAGE: "Helfer-Pool bearbeiten / anlegen",
-  VOLUNTEERS_POOL_IMPORT: "Helfer per Excel importieren",
+  VOLUNTEERS_POOL_IMPORT: "Helfer importieren (Excel, YAML)",
   EVENTS_CREATE: "Veranstaltungen anlegen",
   EVENT_DISPOSITION_EDIT: "Disposition & Schichtplan bearbeiten (alle Events)",
   EVENT_DELETE: "Veranstaltungen löschen (eigene Events)",

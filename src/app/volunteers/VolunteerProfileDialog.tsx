@@ -5,8 +5,10 @@ import { de } from "date-fns/locale";
 import { useEffect, useState } from "react";
 import { Modal } from "@/components/Modal";
 import { TagInput } from "@/components/TagInput";
-import { inputClass, labelClass, mutedText } from "@/components/structure/styles";
+import { inputClass, labelClass, linkButton, mutedText, warnBox } from "@/components/structure/styles";
 import { AGE_LABELS } from "@/lib/age";
+import { mergeWishes } from "@/lib/station-wishes";
+import { downloadYaml } from "./download-yaml";
 
 type Wish = "" | "likes" | "dislikes";
 type Profile = {
@@ -35,6 +37,7 @@ export function VolunteerProfileDialog({
   const [wishes, setWishes] = useState<Record<string, Wish>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<{ otherPerson: string | null; unknownStations: string[] } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,12 +81,71 @@ export function VolunteerProfileDialog({
     setError(data?.error ?? "Speichern fehlgeschlagen.");
   }
 
+  /** Füllt nur das Formular, gespeichert wird wie sonst auch. */
+  async function loadYaml(file: File) {
+    setError(null);
+    setLoaded(null);
+    const form = new FormData();
+    form.set("file", file);
+    const r = await fetch(`${url}/yaml`, { method: "POST", body: form }).catch(() => null);
+    const data = await r?.json().catch(() => null);
+    if (!r?.ok || !data) return setError(data?.error ?? "Die Datei konnte nicht gelesen werden.");
+    const { age, tags, likes, dislikes } = data.profile as {
+      age?: number | null;
+      tags?: string[];
+      likes?: string[];
+      dislikes?: string[];
+    };
+    if (age !== undefined) setAge(age === null ? "" : String(age));
+    if (tags) setTags(tags);
+    setWishes((w) => {
+      const current = Object.entries(w).flatMap(([id, wish]) => (wish ? [[id, wish === "likes"] as const] : []));
+      const merged = mergeWishes(new Map(current), likes, dislikes);
+      return Object.fromEntries(Array.from(merged, ([id, like]) => [id, like ? "likes" : "dislikes"] as const));
+    });
+    setLoaded(data);
+  }
+
   return (
     <Modal title={`Profil von ${volunteer.fullName}`} onClose={onClose}>
       {!profile && !error && <p className={mutedText}>Lade Profil…</p>}
       <form onSubmit={save} className="space-y-5">
         {profile && (
           <>
+            <div className="flex flex-wrap items-center gap-x-4">
+              <label className={`${linkButton} inline-flex cursor-pointer items-center !px-0 focus-within:underline`}>
+                Aus YAML laden
+                <input
+                  type="file"
+                  accept=".yaml,.yml"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void loadYaml(file);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className={`${linkButton} !px-0`}
+                title="Zuletzt gespeicherter Stand, mit Name und Kontaktdaten"
+                onClick={async () =>
+                  setError(await downloadYaml(`helfer-${volunteer.fullName}`, { ids: [volunteer.id], profile: true }))
+                }
+              >
+                Als YAML exportieren
+              </button>
+            </div>
+            {loaded && (
+              <div role="status" className={`${loaded.otherPerson || loaded.unknownStations.length ? warnBox : mutedText} space-y-1`}>
+                <p>Profil aus der Datei geladen, aber noch nicht gespeichert.</p>
+                {loaded.otherPerson && <p>Achtung: Die Datei gehört zu {loaded.otherPerson}.</p>}
+                {loaded.unknownStations.length > 0 && (
+                  <p>Nicht im Stationskatalog und deshalb ausgelassen: {loaded.unknownStations.join(", ")}</p>
+                )}
+              </div>
+            )}
             <div>
               <label htmlFor="profile-age" className={labelClass}>
                 Alter
