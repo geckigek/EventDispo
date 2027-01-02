@@ -5,6 +5,7 @@ import { logActivity } from "@/lib/activity-log";
 import { appBaseUrl } from "@/lib/app-url";
 import { getWritableEvent } from "@/lib/event-access";
 import { logCall, type McpCaller, type McpSettings } from "@/lib/mcp-access";
+import { isToolAvailable, MCP_TOOLS } from "@/lib/mcp-tools";
 import { loadOpenRequests, sendOpenRequests } from "@/lib/open-requests";
 import { acceptPlan, loadProposal, saveProposal } from "@/lib/plan-proposal";
 import { suggestPlan } from "@/lib/plan-suggest";
@@ -93,7 +94,7 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
   server.registerTool(
     "list_events",
     {
-      title: "Veranstaltungen auflisten",
+      title: MCP_TOOLS.list_events.title,
       description: "Veranstaltungen, die du planen darfst, mit ihren Tagen und der Zahl freier Plätze.",
       inputSchema: z.object({
         include_past: z.boolean().optional().describe("Auch vergangene Veranstaltungen, sonst nur laufende und künftige"),
@@ -140,7 +141,7 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
   server.registerTool(
     "get_schedule",
     {
-      title: "Schichtplan lesen",
+      title: MCP_TOOLS.get_schedule.title,
       description: "Schichtplan eines Tages: Bereiche, Stationen, Schichten und wer auf welchem Platz eingeteilt ist.",
       inputSchema: z.object({ event_day_id: eventDayId }),
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -202,7 +203,7 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
   server.registerTool(
     "find_candidates",
     {
-      title: "Passende Personen finden",
+      title: MCP_TOOLS.find_candidates.title,
       description:
         "Wer eine Schicht mit freien Plätzen übernehmen kann, die Passendsten zuerst. Personen mit Zeitkonflikt auf anderen Schichten sind als busy markiert. hints nennt Wünsche, Tags und Erfahrung.",
       inputSchema: z.object({
@@ -242,7 +243,7 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
   server.registerTool(
     "suggest_plan",
     {
-      title: "Plan berechnen",
+      title: MCP_TOOLS.suggest_plan.title,
       description:
         "Berechnet nach festen Regeln (Zeit, Altersgrenze, Wünsche, Tags, Erfahrung) für alle freien Plätze eines Tages eine Besetzung. Speichert nichts. Nicht besetzbare Plätze haben keine person_id.",
       inputSchema: z.object({ event_day_id: eventDayId }),
@@ -279,7 +280,7 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
   server.registerTool(
     "save_proposal",
     {
-      title: "Vorschlag ablegen",
+      title: MCP_TOOLS.save_proposal.title,
       description:
         "Legt eine Besetzung als Vorschlag für die Planung ab. Der Schichtplan ändert sich nicht, niemand wird benachrichtigt. Gib alle gewünschten Plätze des Tages an, ein früherer Vorschlag für den Tag wird ersetzt. Bei Regelverstößen wird nichts gespeichert und jeder Grund genannt.",
       inputSchema: z.object({
@@ -322,7 +323,7 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
   server.registerTool(
     "get_proposal",
     {
-      title: "Vorschlag ansehen",
+      title: MCP_TOOLS.get_proposal.title,
       description:
         "Der abgelegte Vorschlag für einen Tag, geprüft gegen den aktuellen Schichtplan. outdated zählt Einteilungen, die nicht mehr passen und beim Übernehmen ausgelassen werden.",
       inputSchema: z.object({ event_day_id: eventDayId }),
@@ -364,11 +365,11 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
       }),
   );
 
-  if (settings.canApply) {
+  if (isToolAvailable("apply_proposal", settings)) {
     server.registerTool(
       "apply_proposal",
       {
-        title: "Vorschlag in den Schichtplan übernehmen",
+        title: MCP_TOOLS.apply_proposal.title,
         description:
           "Trägt den abgelegten Vorschlag in den Schichtplan ein. Nur aufrufen, wenn der Mensch den Vorschlag aus get_proposal gesehen und der Übernahme zugestimmt hat. Es geht keine E-Mail raus. Was inzwischen nicht mehr passt, wird ausgelassen.",
         inputSchema: z.object({
@@ -398,11 +399,11 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
     );
   }
 
-  if (settings.canSend) {
+  if (isToolAvailable("send_requests", settings)) {
     server.registerTool(
       "list_open_requests",
       {
-        title: "Offene Anfragen auflisten",
+        title: MCP_TOOLS.list_open_requests.title,
         description:
           "Wer an diesem Tag eingeteilt, aber noch nicht angefragt ist. Jede Person bekommt eine E-Mail mit allen genannten Schichten, auch an anderen Tagen der Veranstaltung. Verschickt nichts.",
         inputSchema: z.object({ event_day_id: eventDayId }),
@@ -426,7 +427,7 @@ export function createEventDispoServer(caller: McpCaller, settings: McpSettings)
     server.registerTool(
       "send_requests",
       {
-        title: "Anfragen per E-Mail verschicken",
+        title: MCP_TOOLS.send_requests.title,
         description:
           "Verschickt echte E-Mails an alle Personen aus list_open_requests. Nicht rückgängig zu machen. Nur aufrufen, wenn der Mensch genau diese Liste gesehen und dem Verschicken ausdrücklich zugestimmt hat. Bricht die Verbindung ab, nicht wiederholen, sondern mit list_open_requests nachsehen, wer noch offen ist.",
         inputSchema: z.object({

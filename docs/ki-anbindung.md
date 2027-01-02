@@ -15,6 +15,8 @@
 | Vorschlag übernehmen | nur [mit Erlaubnis](#übernehmen-und-verschicken-erlauben), trägt die Personen ein, ohne E-Mail |
 | Offene Anfragen auflisten und verschicken | nur [mit Erlaubnis](#übernehmen-und-verschicken-erlauben), schickt echte E-Mails |
 
+Welche Funktionen gerade verfügbar sind, zeigt *Administration → KI-Anbindung*.
+
 Einzelne Einteilungen ändern, Helfer bearbeiten oder Einstellungen ändern kann sie nicht, dafür gibt es keine Funktion. Vorschläge, die gegen Altersgrenze, Zeiten oder Absagen verstoßen, nimmt EventDispo nicht an.
 
 ## Datenschutz

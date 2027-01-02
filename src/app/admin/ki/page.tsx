@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AiAccessList } from "@/components/AiAccessList";
 import { mutedText } from "@/components/structure/styles";
 import { listAccesses, loadMcpSettings, mcpUrl } from "@/lib/mcp-access";
+import { isToolAvailable, MCP_TOOLS, type McpToolName } from "@/lib/mcp-tools";
 import { prisma } from "@/lib/prisma";
 import { McpSwitch } from "./McpSwitch";
 
@@ -40,6 +41,37 @@ export default async function AdminAiPage() {
             Bei einer KI auf dem eigenen Rechner bleiben sie dort.
           </p>
         </div>
+      </section>
+      <section className="panel">
+        <h2 className={h2}>Verfügbare Funktionen</h2>
+        <p className={`mt-1 ${mutedText}`}>
+          {enabled
+            ? "Diese Funktionen bietet EventDispo den Programmen an. Nach einer Änderung muss ein Programm eventuell neu verbunden werden."
+            : "Die KI-Anbindung ist ausgeschaltet, deshalb ist gerade keine Funktion verfügbar."}
+        </p>
+        <ul className="mt-2 divide-y divide-slate-200 text-sm dark:divide-slate-700">
+          {(Object.keys(MCP_TOOLS) as McpToolName[]).map((name) => {
+            const available = isToolAvailable(name, settings);
+            return (
+              <li key={name} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3">
+                <div className="min-w-0 flex-1 basis-60">
+                  <p className="font-medium text-slate-900 dark:text-slate-100">{MCP_TOOLS[name].title}</p>
+                  <p className="text-slate-600 dark:text-slate-400">{MCP_TOOLS[name].info}</p>
+                  <code className="break-all font-mono text-xs text-slate-600 dark:text-slate-400">{name}</code>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    available
+                      ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100"
+                      : "bg-slate-200 text-slate-800 dark:bg-slate-600 dark:text-slate-100"
+                  }`}
+                >
+                  {available ? "Verfügbar" : enabled ? "Nicht erlaubt" : "Ausgeschaltet"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </section>
       {enabled && (
         <section className="panel text-sm text-slate-700 dark:text-slate-300">
