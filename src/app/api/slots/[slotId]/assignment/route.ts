@@ -4,6 +4,7 @@ import { AssignmentStatus, CompetingInviteStatus, SelfSignupStatus } from "@pris
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
+import { notifyVolunteer } from "@/lib/notifications";
 import { mailHelperRejected } from "@/lib/shift-mails";
 import { slotDetails } from "@/lib/slot-context";
 import { checkStationAge } from "@/lib/station-age";
@@ -130,7 +131,10 @@ export async function PATCH(req: Request, props: Params) {
     });
     if (count > 0) {
       const volunteer = await prisma.volunteer.findUnique({ where: { id: prevVid } });
-      if (volunteer) await mailHelperRejected(volunteer, writable, [slotDetails(slot)]);
+      if (volunteer) {
+        await notifyVolunteer(volunteer, eventId, "SHIFT_REJECTED", [slotDetails(slot)]);
+        await mailHelperRejected(volunteer, writable, [slotDetails(slot)]);
+      }
     }
   }
 

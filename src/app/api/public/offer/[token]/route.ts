@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AssignmentStatus, OfferBundleStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { notifyHelperAccepted, notifyHelperDeclined } from "@/lib/notifications";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
 import { mailPlannerDeclined } from "@/lib/shift-mails";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
@@ -163,9 +164,12 @@ export async function POST(req: Request, props: Params) {
       });
       if (bundle) {
         const slots = bundle.options.map((o) => o.shiftSlot).sort(compareSlotsByTime);
-        await mailPlannerDeclined(bundle.eventId, bundle.volunteer.fullName, slots.map(slotDetails));
+        const shifts = slots.map(slotDetails);
+        await notifyHelperDeclined(bundle.eventId, bundle.volunteer.fullName, shifts);
+        await mailPlannerDeclined(bundle.eventId, bundle.volunteer.fullName, shifts);
       }
     } else {
+      await notifyHelperAccepted([answer.shiftSlotId]);
       await sendShiftConfirmation([answer.shiftSlotId]);
     }
     return NextResponse.json({ ok: true });

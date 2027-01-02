@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { acceptInvite, declineInvite } from "@/lib/invite-answer";
 import { notifyOpenOfferBundles } from "@/lib/notify-open-bundles";
+import { notifyHelperAccepted } from "@/lib/notifications";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
 import { handleDecline } from "@/lib/replacement";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
@@ -87,6 +88,7 @@ export async function POST(req: Request, props: Params) {
     }
   }
 
+  await notifyHelperAccepted(confirmedSlotIds);
   await sendShiftConfirmation(confirmedSlotIds);
   if (declined.length > 0) {
     handleDecline(

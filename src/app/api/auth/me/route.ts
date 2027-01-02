@@ -12,7 +12,7 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.userId },
-    select: { id: true, email: true, name: true, role: true, phone: true },
+    select: { id: true, email: true, name: true, role: true, phone: true, volunteer: { select: { id: true } } },
   });
 
   if (!user) {
@@ -21,8 +21,10 @@ export async function GET() {
 
   const permissions = await listPermissionsForRole(user.role);
 
+  const { volunteer, ...account } = user;
+
   return NextResponse.json({
-    user: { ...user, permissions },
+    user: { ...account, permissions, hasVolunteer: volunteer !== null },
     version,
   });
 }

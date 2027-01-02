@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { acceptInvite, declineInvite } from "@/lib/invite-answer";
+import { notifyHelperAccepted } from "@/lib/notifications";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
 import { handleDecline } from "@/lib/replacement";
 import { loadSlotWithEvent, slotDetails } from "@/lib/slot-context";
@@ -78,6 +79,7 @@ export async function POST(req: Request, props: Params) {
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: result.code });
     }
+    await notifyHelperAccepted([result.shiftSlotId]);
     await sendShiftConfirmation([result.shiftSlotId]);
     for (const vid of result.supersededVolunteerIds) {
       await notifyOpenOfferBundles(vid);

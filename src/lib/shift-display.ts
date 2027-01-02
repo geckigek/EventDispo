@@ -10,11 +10,13 @@ export function shiftDisplayLabel(label: string): string | null {
   return !l || /^\d{1,2}(:\d{2})?(\s*Uhr)?$/i.test(l) ? null : l;
 }
 
-type CountSlot = { isClosed: boolean; assignment: { volunteer: unknown; status: string } | null };
+type CountSlot = { isClosed: boolean; taken?: boolean; assignment: { volunteer: unknown; status: string } | null };
 
 /** Besetzte und verfügbare Plätze einer Schicht; geschlossene Plätze zählen nicht. */
 export function shiftOccupancy(slots: CountSlot[]): { filled: number; total: number } {
   const open = slots.filter((s) => !s.isClosed);
-  const filled = open.filter((s) => s.assignment?.volunteer && assignmentReservesShiftTime(s.assignment.status));
+  const filled = open.filter(
+    (s) => s.taken || (s.assignment?.volunteer && assignmentReservesShiftTime(s.assignment.status)),
+  );
   return { filled: filled.length, total: open.length };
 }

@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { sendWithAgeConfirm } from "@/lib/age-confirm";
 import { DispoBoard, type SelectedShift } from "@/components/DispoBoard";
+import { refreshNotifications } from "@/components/Notifications";
 import type { EventPayload, PendingSu } from "../types";
 
 type GeneralSignupBlock = {
@@ -36,6 +37,7 @@ export default function EventSchichtplanClient({
   myVolunteerId,
   allowSelfSignup,
   pendingSelfSignups,
+  signupHint,
   generalSignupBlocks,
 }: {
   event: EventPayload;
@@ -44,6 +46,8 @@ export default function EventSchichtplanClient({
   myVolunteerId: string | null;
   allowSelfSignup: boolean;
   pendingSelfSignups: PendingSu[];
+  /** Warum Helfer hier gerade nichts anfragen können */
+  signupHint: string | null;
   generalSignupBlocks: GeneralSignupBlock[];
 }) {
   const router = useRouter();
@@ -70,6 +74,8 @@ export default function EventSchichtplanClient({
     }, {}),
   );
 
+  const requestIdBySlot = Object.fromEntries(pendingSelfSignups.map((r) => [r.shiftSlotId, r.id]));
+
   function toggleShift(shift: SelectedShift) {
     setSelection((prev) =>
       prev.some((s) => s.slotId === shift.slotId) ? prev.filter((s) => s.slotId !== shift.slotId) : [...prev, shift],
@@ -85,6 +91,7 @@ export default function EventSchichtplanClient({
       if (!ok) setSignupMsg(String(data.error ?? "Aktion fehlgeschlagen."));
       setBoardVersion((v) => v + 1);
       router.refresh();
+      refreshNotifications();
       return ok ? data : null;
     } catch {
       setSignupMsg("Server nicht erreichbar. Bitte versuche es erneut.");
@@ -211,7 +218,7 @@ export default function EventSchichtplanClient({
     <div className="space-y-8">
       {signupMsg && (
         <p
-          className="rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-800 dark:bg-slate-800 dark:text-slate-100"
+          className="sticky top-16 z-20 rounded-lg border border-slate-300 bg-slate-100 px-4 py-2 text-sm dark:border-slate-600 lg:top-4 text-slate-800 dark:bg-slate-800 dark:text-slate-100"
           role="status"
         >
           {signupMsg}
@@ -227,6 +234,11 @@ export default function EventSchichtplanClient({
               ? "Wähle freie Schichten aus, auch an mehreren Tagen, und frage sie gemeinsam an."
               : "Tag wählen und bei Bedarf nach Bereich filtern."}
         </p>
+        {signupHint && (
+          <p className="mt-4 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+            {signupHint}
+          </p>
+        )}
       </div>
 
       {canPlan && pendingByVolunteer.length > 0 && (
@@ -397,7 +409,11 @@ export default function EventSchichtplanClient({
             ) : (
               <div className="mt-4">
                 <DispoBoard
-                  key={`${selectedDayId}-${boardVersion}`}
+                  key={selectedDayId}
+                  reloadKey={boardVersion}
+                  requestIdBySlot={requestIdBySlot}
+                  onDecide={(requestId, approve) => decide([requestId], approve)}
+                  deciding={busy}
                   eventId={event.id}
                   eventDayId={selectedDayId}
                   canWrite={canWrite}
@@ -406,7 +422,10 @@ export default function EventSchichtplanClient({
                   areaIdFilter={areaFilterId}
                   selectedShifts={selection}
                   onToggleShift={toggleShift}
-                  onChanged={() => router.refresh()}
+                  onChanged={() => {
+                    router.refresh();
+                    refreshNotifications();
+                  }}
                 />
               </div>
             )}

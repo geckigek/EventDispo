@@ -62,6 +62,12 @@ export async function GET(_req: Request, props: Params) {
     },
   });
 
+  // Der öffentliche Link zeigt alle Namen, die Infomail ist ein Entwurf: beides nur für die Planung.
+  if (full && !(await getWritableEvent(session.user, params.id))) {
+    full.scheduleShareToken = null;
+    full.infoMail = null;
+  }
+
   return NextResponse.json({ event: full });
 }
 

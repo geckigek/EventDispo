@@ -41,6 +41,8 @@ export type DispositionDayForPdf = {
         endTime: string | null;
         slots: Array<{
           isClosed: boolean;
+          /** Belegt, aber für Helfer ohne Namen (siehe schedule-privacy.ts) */
+          taken?: boolean;
           assignment: {
             status: AssignmentStatus;
             volunteer: { fullName: string } | null;
@@ -71,6 +73,7 @@ function slotDrawState(slot: PdfSlot): SlotDrawState {
   // Geschlossen = nicht benötigt: gelb wie im Papierplan + Kreuz. Offen & frei = weiß, ohne Kreuz.
   // Gelb mit Name = noch nicht zugesagt.
   if (slot.isClosed) return { closed: true, highlight: true, text: "" };
+  if (slot.taken) return { closed: false, highlight: false, text: "Belegt" };
   const vol = slot.assignment?.volunteer;
   const name = vol?.fullName?.trim() || null;
   const note = slot.assignment?.note?.trim() || null;

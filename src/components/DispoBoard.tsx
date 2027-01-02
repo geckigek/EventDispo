@@ -35,6 +35,8 @@ type Slot = {
   id: string;
   index: number;
   isClosed: boolean;
+  /** Nur für Helfer: von jemand anderem belegt oder angefragt, ohne Angabe von wem */
+  taken?: boolean;
   assignment: Assignment | null;
 };
 
@@ -137,6 +139,8 @@ function AssignmentSlot({
   shiftRequestPending,
   unsentCount,
   onConfirm,
+  onDecide,
+  deciding,
   onRequestAssign,
 }: {
   slot: Slot;
@@ -155,6 +159,9 @@ function AssignmentSlot({
   unsentCount: number;
   /** Mündliche Zusage eintragen */
   onConfirm: () => void;
+  /** Über die Anfrage auf diesem Platz entscheiden; fehlt ohne offene Anfrage */
+  onDecide?: (approve: boolean) => void;
+  deciding: boolean;
   onRequestAssign: (slotId: string, clientX: number, clientY: number) => void;
 }) {
   const a = slot.assignment;
@@ -171,6 +178,9 @@ function AssignmentSlot({
   const shellTone = (() => {
     if (slot.isClosed) {
       return "border-slate-200 bg-slate-100 text-slate-400 line-through dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-500";
+    }
+    if (slot.taken) {
+      return "border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/50";
     }
     if (isMineReserved || st === "RESERVED_SELF") {
       return "border-amber-300 bg-amber-50/60 dark:border-amber-600 dark:bg-amber-950/45";
@@ -219,6 +229,12 @@ function AssignmentSlot({
           className={`flex flex-1 items-center justify-center text-center text-[10px] dark:text-slate-400 sm:text-xs ${slotInnerMin}`}
         >
           geschlossen
+        </span>
+      ) : slot.taken ? (
+        <span
+          className={`flex flex-1 items-center justify-center text-center text-xs font-semibold text-red-800 dark:text-red-200 ${slotInnerMin}`}
+        >
+          Belegt
         </span>
       ) : name ? (
         <div
@@ -275,7 +291,31 @@ function AssignmentSlot({
           )}
           {st === "RESERVED_SELF" && (
             <span className="block w-full text-center text-[9px] font-medium leading-snug text-amber-800 dark:text-amber-200 sm:text-[10px]">
-              {isMineReserved ? "Warte auf Freigabe durch Planung" : "Selbstanmeldung (ausstehend)"}
+              {isMineReserved ? "Warte auf Freigabe durch Planung" : "Möchte hier helfen"}
+            </span>
+          )}
+          {canWrite && st === "RESERVED_SELF" && onDecide && (
+            <span className="flex flex-wrap justify-center gap-1.5">
+              <button
+                type="button"
+                disabled={deciding}
+                aria-label={`Anfrage von ${name} zusagen`}
+                onClick={() => onDecide(true)}
+                className="bg-brand-blue px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#0047d6] disabled:opacity-50"
+              >
+                Zusagen
+              </button>
+              <button
+                type="button"
+                disabled={deciding}
+                aria-label={`Anfrage von ${name} ablehnen`}
+                onClick={() => {
+                  if (confirm(`Anfrage von ${name} ablehnen? Die Person bekommt eine E-Mail.`)) onDecide(false);
+                }}
+                className="border border-slate-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+              >
+                Ablehnen
+              </button>
             </span>
           )}
           {isMine && isDraftWithVolunteer && inviteSent && (
@@ -458,6 +498,10 @@ export function DispoBoard({
   selectedShifts = [],
   onToggleShift,
   onChanged,
+  reloadKey = 0,
+  requestIdBySlot = {},
+  onDecide,
+  deciding = false,
 }: {
   eventId: string;
   eventDayId: string;
@@ -469,6 +513,12 @@ export function DispoBoard({
   onToggleShift?: (shift: SelectedShift) => void;
   /** Nach Zu- oder Absage der eigenen Schicht */
   onChanged?: () => void;
+  /** Ändern lädt das Raster neu, ohne dass die Seite springt */
+  reloadKey?: number;
+  /** Offene Anfragen von Helfern, nur für die Planung */
+  requestIdBySlot?: Record<string, string>;
+  onDecide?: (requestId: string, approve: boolean) => void;
+  deciding?: boolean;
 }) {
   const [day, setDay] = useState<DayPayload | null>(null);
   const [roster, setRoster] = useState<RosterEntry[]>([]);
@@ -486,7 +536,6 @@ export function DispoBoard({
   const [planMsg, setPlanMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     const r = await fetch(`/api/events/${eventId}/dispo?eventDayId=${eventDayId}`, { credentials: "include" });
     if (!r.ok) {
       setDay(null);
@@ -506,7 +555,7 @@ export function DispoBoard({
 
   useEffect(() => {
     load();
-  }, [load]);
+  }, [load, reloadKey]);
 
   const assignedIds = useMemo(() => {
     const ids = new Set<string>();
@@ -820,6 +869,12 @@ export function DispoBoard({
                 const label = [area.name, task.name, shiftDisplayLabel(sh.label)].filter(Boolean).join(" · ");
                 setConfirming({ slotId: sl.id, volunteer, shift: `${sh.startTime}–${sh.endTime || "Ende"}, ${label}` });
               }}
+              onDecide={
+                onDecide && requestIdBySlot[sl.id]
+                  ? (approve) => onDecide(requestIdBySlot[sl.id], approve)
+                  : undefined
+              }
+              deciding={deciding}
               onRequestAssign={openAssignPicker}
             />
           );

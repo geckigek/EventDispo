@@ -4,6 +4,7 @@ import { shiftDisplayLabel, shiftOccupancy, shiftTimeRange } from "@/lib/shift-d
 type BaseSlot = {
   id: string;
   isClosed: boolean;
+  taken?: boolean;
   assignment: { volunteer: unknown; status: string } | null;
 };
 type BaseShift = { id: string; label: string; startTime: string; endTime: string | null; slots: BaseSlot[] };

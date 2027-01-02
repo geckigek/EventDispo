@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { acceptInvite, releaseOwnSlot } from "@/lib/invite-answer";
 import { notifyOpenOfferBundles } from "@/lib/notify-open-bundles";
+import { notifyHelperAccepted } from "@/lib/notifications";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
 import { handleDecline } from "@/lib/replacement";
 import { loadSlotWithEvent } from "@/lib/slot-context";
@@ -50,6 +51,7 @@ export async function POST(req: Request, props: Params) {
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: result.code });
     }
+    await notifyHelperAccepted([slot.id]);
     await sendShiftConfirmation([slot.id]);
     for (const id of result.supersededVolunteerIds) {
       await notifyOpenOfferBundles(id);

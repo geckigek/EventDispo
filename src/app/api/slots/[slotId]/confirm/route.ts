@@ -5,9 +5,10 @@ import { getWritableEvent } from "@/lib/event-access";
 import { confirmForVolunteer } from "@/lib/invite-answer";
 import { resolveSmtpConfig } from "@/lib/mail";
 import { notifyOpenOfferBundles } from "@/lib/notify-open-bundles";
+import { notifyVolunteer } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import { isPastDay, sendShiftConfirmation } from "@/lib/shift-confirmation";
-import { loadSlotWithEvent } from "@/lib/slot-context";
+import { loadSlotWithEvent, slotDetails } from "@/lib/slot-context";
 import { checkStationAge } from "@/lib/station-age";
 
 const postSchema = z.object({
@@ -47,6 +48,8 @@ export async function POST(req: Request, props: Params) {
     return NextResponse.json({ error: "Der Platz wurde inzwischen geändert." }, { status: 409 });
   }
   for (const id of superseded) await notifyOpenOfferBundles(id);
+
+  if (volunteer && !isPastDay(date)) await notifyVolunteer(volunteer, eventId, "SHIFT_CONFIRMED", [slotDetails(slot)]);
 
   let mail: "none" | "sent" | "failed" | "skipped" = "none";
   if (sendMail && !isPastDay(date)) {
