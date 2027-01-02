@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AssignmentStatus, CompetingInviteStatus, OfferBundleStatus } from "@prisma/client";
+import { openGroupInvites } from "@/lib/group-invites";
 import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
@@ -80,6 +81,8 @@ export async function GET(req: Request, props: Params) {
 
   // Absagen aus E-Mail-Anfragen gehen nur die Planung etwas an.
   const declinedBySlot: Record<string, string[]> = {};
+  /** Mehrere Personen um denselben Platz gefragt, Antwort noch offen */
+  const askedBySlot: Record<string, { id: string; name: string }[]> = {};
   /** Noch nicht angefragte Schichten je Person in der ganzen Veranstaltung */
   const unsentByVolunteer: Record<string, number> = {};
   if (canWrite) {
@@ -97,7 +100,7 @@ export async function GET(req: Request, props: Params) {
 
     const inDay = { shift: { task: { area: { eventDayId } } } };
     const volunteer = { select: { fullName: true } };
-    const [invites, options] = await Promise.all([
+    const [invites, options, asked] = await Promise.all([
       prisma.slotCompetingInvite.findMany({
         where: { status: CompetingInviteStatus.DECLINED, shiftSlot: inDay },
         select: { shiftSlotId: true, volunteer },
@@ -106,7 +109,13 @@ export async function GET(req: Request, props: Params) {
         where: { bundle: { status: OfferBundleStatus.CANCELLED }, shiftSlot: inDay },
         select: { shiftSlotId: true, bundle: { select: { volunteer } } },
       }),
+      prisma.slotCompetingInvite.findMany({
+        where: { ...openGroupInvites(), shiftSlot: inDay },
+        orderBy: { volunteer: { lastName: "asc" } },
+        select: { shiftSlotId: true, volunteerId: true, volunteer },
+      }),
     ]);
+    for (const a of asked) (askedBySlot[a.shiftSlotId] ??= []).push({ id: a.volunteerId, name: a.volunteer.fullName });
     const declined = [
       ...invites.map((i) => ({ slotId: i.shiftSlotId, name: i.volunteer.fullName })),
       ...options.map((o) => ({ slotId: o.shiftSlotId, name: o.bundle.volunteer.fullName })),
@@ -123,5 +132,5 @@ export async function GET(req: Request, props: Params) {
   const found = canWrite ? await loadProposal(eventDayId) : null;
   const proposal = found && { id: found.id, source: found.source, note: found.note, count: found.count };
 
-  return NextResponse.json({ day, roster, declinedBySlot, unsentByVolunteer, planning, proposal });
+  return NextResponse.json({ day, roster, declinedBySlot, askedBySlot, unsentByVolunteer, planning, proposal });
 }

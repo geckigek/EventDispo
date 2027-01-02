@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
 import { linkUserToVolunteer } from "@/lib/volunteer-link";
@@ -23,7 +24,9 @@ export async function PUT(req: Request, props: Params) {
 
   const { volunteerId } = parsed.data;
   if (volunteerId === null) {
+    const previous = await prisma.volunteer.findUnique({ where: { userId: params.id } });
     await prisma.volunteer.updateMany({ where: { userId: params.id }, data: { userId: null } });
+    if (previous) await logActivity({ action: "admin.user_unlinked", person: previous });
     return NextResponse.json({ ok: true });
   }
 
@@ -34,5 +37,6 @@ export async function PUT(req: Request, props: Params) {
       { status: 409 },
     );
   }
+  await logActivity({ action: "admin.user_linked", personId: volunteerId });
   return NextResponse.json({ ok: true });
 }

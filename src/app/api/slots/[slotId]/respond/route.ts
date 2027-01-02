@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AssignmentStatus, EventLifecycleStatus } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { acceptInvite, releaseOwnSlot } from "@/lib/invite-answer";
@@ -51,6 +52,7 @@ export async function POST(req: Request, props: Params) {
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: result.code });
     }
+    await logActivity({ action: "shift.accepted", eventId, person: volunteer, slots: [slot] });
     await notifyHelperAccepted([slot.id]);
     await sendShiftConfirmation([slot.id]);
     for (const id of result.supersededVolunteerIds) {
@@ -69,6 +71,13 @@ export async function POST(req: Request, props: Params) {
   if (!freed) {
     return NextResponse.json({ error: "Die Schicht wurde inzwischen geändert." }, { status: 409 });
   }
+
+  await logActivity({
+    action: withdrawing ? "shift.request_withdrawn" : "shift.declined",
+    eventId,
+    person: volunteer,
+    slots: [slot],
+  });
 
   // Eine noch unbeantwortete eigene Anfrage zurückzuziehen ist keine Absage.
   if (!withdrawing) {

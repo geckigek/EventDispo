@@ -18,6 +18,7 @@ Personaldisposition und Schichtplanung für Vereinsveranstaltungen: Schichten pl
 - **Vorlagen** für wiederkehrende Veranstaltungen
 - **Freigabe und Infomail:** öffentlicher Link zum Plan und E-Mail im Vereinsdesign mit den eigenen Schichten, Kalenderdateien und PDF-Anhängen
 - **Rollen und Rechte** für Administration, Planung und Helfer
+- **Protokoll** je Veranstaltung und für die Administration: wer hat wann was angefragt, zugesagt oder geändert
 - **HTTPS** mit automatischem Let's-Encrypt-Zertifikat
 
 <img src="docs/bilder/anfrage-handy.png" alt="Anfrage auf dem Handy: Zu- und Absage für zwei Schichten" width="280">

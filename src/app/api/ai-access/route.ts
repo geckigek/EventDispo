@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { getAppSession } from "@/lib/api-session";
 import { isAdminOrPlanner } from "@/lib/event-access";
 import { createAccessKey, isMcpEnabled, KEY_DAYS } from "@/lib/mcp-access";
@@ -24,5 +25,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Zu viele Zugänge. Trenne zuerst nicht mehr benötigte." }, { status: 409 });
   }
   const key = await createAccessKey(account, parsed.data.name, parsed.data.days);
+  await logActivity({ action: "admin.ai_access", details: `Zugang „${parsed.data.name}“ angelegt` });
   return NextResponse.json({ key }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }

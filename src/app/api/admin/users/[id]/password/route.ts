@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
 import { clearLoginAttempts } from "@/lib/login-limit";
@@ -28,7 +29,7 @@ export async function PUT(req: Request, props: Params) {
     return NextResponse.json({ error: "Das Passwort muss mindestens 8 Zeichen haben." }, { status: 400 });
   }
 
-  const target = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+  const target = await prisma.user.findUnique({ where: { id }, select: { email: true, name: true } });
   if (!target) {
     return NextResponse.json({ error: "Benutzer nicht gefunden" }, { status: 404 });
   }
@@ -39,5 +40,6 @@ export async function PUT(req: Request, props: Params) {
     prisma.passwordResetToken.deleteMany({ where: { userId: id } }),
   ]);
   clearLoginAttempts(target.email);
+  await logActivity({ action: "admin.user_password", account: target.name });
   return NextResponse.json({ ok: true });
 }

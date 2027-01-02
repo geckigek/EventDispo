@@ -16,9 +16,9 @@ export function EventSubNav({
   const items: { href: string; label: string; planOnly?: boolean }[] = [
     { href: base, label: "Übersicht", planOnly: true },
     { href: `${base}/einstellungen`, label: "Einstellungen", planOnly: true },
-    { href: `${base}/email-vorschlaege`, label: "E-Mail-Vorschläge", planOnly: true },
     { href: `${base}/schichtplan`, label: "Schichtplan" },
     { href: `${base}/freigabe`, label: "Freigabe & Infomail", planOnly: true },
+    { href: `${base}/protokoll`, label: "Protokoll", planOnly: true },
   ];
 
   const visible = items.filter((i) => !i.planOnly || canPlan);

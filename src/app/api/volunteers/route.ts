@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AppPermission, Prisma } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { ageSchema } from "@/lib/age";
 import { getAppSession } from "@/lib/api-session";
@@ -74,6 +75,7 @@ export async function POST(req: Request) {
       },
       select: { id: true, fullName: true, email: true, phone: true },
     });
+    await logActivity({ action: "volunteer.created", person: volunteer });
     const linked = await prisma.$transaction((tx) => autoLinkByEmail(tx, volunteer.email));
     return NextResponse.json(
       {
@@ -117,6 +119,12 @@ export async function PATCH(req: Request) {
     await tx.volunteerProfile.updateMany({ where: { volunteerId: { in: ids } }, data: { age } });
     return ids.length;
   });
+  if (count > 0) {
+    await logActivity({
+      action: "volunteer.updated",
+      details: `Altersangabe für ${count === 1 ? "1 Person" : `${count} Personen`}`,
+    });
+  }
   return NextResponse.json({
     message: count === 1 ? "Alter für 1 Person gespeichert." : `Alter für ${count} Personen gespeichert.`,
   });
@@ -151,6 +159,10 @@ export async function DELETE(req: Request) {
       { status: 409 },
     );
   }
+  await logActivity({
+    action: "volunteer.deleted",
+    details: result.count === 1 ? "1 Person" : `${result.count} Personen`,
+  });
   return NextResponse.json({
     message: result.count === 1 ? "1 Person gelöscht." : `${result.count} Personen gelöscht.`,
   });

@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import { AssignmentStatus, CompetingInviteStatus, Prisma } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { notifyVolunteer } from "@/lib/notifications";
 import { isPastDay } from "@/lib/shift-confirmation";
@@ -180,6 +181,11 @@ export async function saveEventStructure(
       };
     }
     throw e;
+  }
+
+  await logActivity({ action: "event.structure", eventId: event.id });
+  for (const d of dropped) {
+    await logActivity({ action: "shift.dropped", eventId: event.id, person: d.volunteer, slots: [d.slot] });
   }
 
   const byVolunteer = new Map<string, DroppedSlot[]>();

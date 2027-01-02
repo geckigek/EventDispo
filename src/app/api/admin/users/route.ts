@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma, SystemRole } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
+import { ROLE_LABELS } from "@/lib/role-labels";
 import { getAdminUserId } from "@/lib/admin-session";
 import { hashPassword } from "@/lib/password";
 import { byName, personNameShape, userNameData } from "@/lib/person-name";
@@ -82,6 +84,7 @@ export async function POST(req: Request) {
       select: { id: true, email: true, name: true, role: true, phone: true, createdAt: true },
     });
     const linked = await prisma.$transaction((tx) => autoLinkByEmail(tx, email));
+    await logActivity({ action: "admin.user_created", account: user.name, details: `Rolle: ${ROLE_LABELS[user.role]}` });
     return NextResponse.json({ ok: true, user, linked }, { status: 201 });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {

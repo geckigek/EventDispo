@@ -70,6 +70,7 @@ type DayPayload = {
   areas: Area[];
 };
 type RosterEntry = { volunteer: Volunteer };
+type AskedPerson = { id: string; name: string };
 
 /** Von Helfern ausgewählte, noch nicht angefragte Schicht */
 export type SelectedShift = {
@@ -117,6 +118,11 @@ function volunteerHasOverlappingAssignmentOnDay(
   return false;
 }
 
+function slotIsFree(day: DayPayload, slotId: string): boolean {
+  const slot = findSlotPlace(day, slotId)?.shift.slots.find((s) => s.id === slotId);
+  return !!slot && !slot.isClosed && !slot.assignment?.volunteerId;
+}
+
 function rosterMatchesQuery(v: Volunteer, q: string): boolean {
   // Jedes Wort muss vorkommen, damit auch „Nachname Vorname“ gefunden wird.
   const words = q.toLowerCase().split(/[\s,]+/).filter(Boolean);
@@ -127,6 +133,7 @@ function rosterMatchesQuery(v: Volunteer, q: string): boolean {
 function AssignmentSlot({
   slot,
   declinedNames,
+  asked,
   canWrite,
   onClear,
   allowSlotSelfSignup,
@@ -145,6 +152,8 @@ function AssignmentSlot({
 }: {
   slot: Slot;
   declinedNames: string[];
+  /** Mehrere Personen sind um diesen freien Platz gefragt */
+  asked: AskedPerson[];
   canWrite: boolean;
   onClear: () => void;
   allowSlotSelfSignup: boolean;
@@ -184,6 +193,9 @@ function AssignmentSlot({
     }
     if (isMineReserved || st === "RESERVED_SELF") {
       return "border-amber-300 bg-amber-50/60 dark:border-amber-600 dark:bg-amber-950/45";
+    }
+    if (!name && asked.length > 0) {
+      return "border-amber-500/70 bg-brand-yellow/35 dark:border-amber-500 dark:bg-amber-950/50";
     }
     if (!name) {
       return "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-800/90";
@@ -344,6 +356,14 @@ function AssignmentSlot({
           <span className="text-[10px] text-slate-500 dark:text-slate-300">
             {canWrite ? "Klicken zum Zuweisen" : isSelected ? "ausgewählt" : "frei"}
           </span>
+          {asked.length > 0 && (
+            <span className="w-full break-words text-center text-[10px] text-amber-900 dark:text-amber-100">
+              <span className="block font-semibold">
+                {asked.length === 1 ? "1 Person angefragt" : `${asked.length} Personen angefragt`}
+              </span>
+              {asked.map((p) => p.name).join(", ")}
+            </span>
+          )}
           {declinedNames.length > 0 && (
             <span className="w-full break-words text-center text-[10px] font-medium text-red-700 dark:text-red-300">
               Abgesagt: {declinedNames.join(", ")}
@@ -386,6 +406,8 @@ function AssignPickerPopover({
   hintsFor,
   assignedIds,
   onPick,
+  asked,
+  onAskSeveral,
   onClose,
 }: {
   open: boolean;
@@ -397,10 +419,25 @@ function AssignPickerPopover({
   hintsFor: (volunteerId: string) => Hint[];
   assignedIds: Set<string>;
   onPick: (volunteerId: string) => void;
+  /** Schon um diesen Platz gefragt */
+  asked: AskedPerson[];
+  /** Mehrere Personen per E-Mail fragen; true, wenn es geklappt hat. Fehlt, wenn das gerade nicht möglich ist. */
+  onAskSeveral?: (volunteerIds: string[]) => Promise<boolean>;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [several, setSeveral] = useState(false);
+  const [chosen, setChosen] = useState<Volunteer[]>([]);
+  const [sending, setSending] = useState(false);
+  const askedIds = new Set(asked.map((p) => p.id));
+  const enough = chosen.length > 0 && chosen.length + asked.length >= 2;
+
+  function toggle(v: Volunteer) {
+    setChosen((list) => (list.some((c) => c.id === v.id) ? list.filter((c) => c.id !== v.id) : [...list, v]));
+    onSearchChange("");
+    inputRef.current?.focus();
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -427,19 +464,44 @@ function AssignPickerPopover({
 
   if (!open || typeof document === "undefined" || !anchor) return null;
 
-  const w = 280;
+  const w = several ? 320 : 280;
   const left = Math.max(8, Math.min(anchor.x, window.innerWidth - w - 8));
-  const top = Math.max(8, Math.min(anchor.y + 6, window.innerHeight - 340));
+  const top = Math.max(8, Math.min(anchor.y + 6, window.innerHeight - (several ? 480 : 380)));
 
   return createPortal(
     <div
       ref={panelRef}
-      className="fixed z-[100] rounded-lg border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-600 dark:bg-slate-900"
+      className="fixed z-[100] max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-lg border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-600 dark:bg-slate-900"
       style={{ left, top, width: w }}
       role="dialog"
-      aria-label="Person zuweisen"
+      aria-label={several ? "Mehrere Personen fragen" : "Person zuweisen"}
     >
-      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">Person suchen</div>
+      <div className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+        {several ? "Mehrere Personen fragen" : "Person suchen"}
+      </div>
+      {several && (
+        <>
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+            Alle bekommen eine E-Mail. Die erste Zusage bekommt den Platz.
+          </p>
+          {chosen.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Ausgewählt">
+              {chosen.map((v) => (
+                <li key={v.id}>
+                  <button
+                    type="button"
+                    onClick={() => toggle(v)}
+                    aria-label={`${v.fullName} entfernen`}
+                    className="bg-slate-900 px-2 py-1 text-xs font-medium text-white dark:bg-slate-100 dark:text-slate-900"
+                  >
+                    {v.fullName} ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
       <input
         ref={inputRef}
         type="search"
@@ -457,10 +519,15 @@ function AssignPickerPopover({
           <li key={v.id}>
             <button
               type="button"
-              onClick={() => onPick(v.id)}
-              className="mb-1 w-full rounded-md border border-slate-200 px-2 py-1.5 text-left text-sm hover:border-brand-blue dark:border-slate-600 dark:hover:border-sky-500"
+              disabled={several && askedIds.has(v.id)}
+              aria-pressed={several ? chosen.some((c) => c.id === v.id) : undefined}
+              onClick={() => (several ? toggle(v) : onPick(v.id))}
+              className="mb-1 w-full rounded-md border border-slate-200 px-2 disabled:opacity-60 aria-pressed:border-brand-blue aria-pressed:bg-brand-blue/10 py-1.5 text-left text-sm hover:border-brand-blue dark:border-slate-600 dark:hover:border-sky-500"
             >
               <span className="font-medium text-slate-900 dark:text-slate-100">{v.fullName}</span>
+              {askedIds.has(v.id) && (
+                <span className="ml-1 text-[10px] text-amber-700 dark:text-amber-300">(schon gefragt)</span>
+              )}
               {assignedIds.has(v.id) && (
                 <span className="ml-1 text-[10px] text-amber-700 dark:text-amber-300">(schon eingeplant)</span>
               )}
@@ -483,6 +550,37 @@ function AssignPickerPopover({
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Keine Treffer.</p>
       )}
       {!search.trim() && results.length === 0 && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Suchbegriff eingeben.</p>}
+      {onAskSeveral && !several && (
+        <button
+          type="button"
+          onClick={() => {
+            setSeveral(true);
+            inputRef.current?.focus();
+          }}
+          className="btn-secondary mt-3 w-full"
+        >
+          {asked.length > 0 ? "Weitere Personen fragen" : "Mehrere Personen fragen"}
+        </button>
+      )}
+      {onAskSeveral && several && (
+        <button
+          type="button"
+          disabled={!enough || sending}
+          onClick={async () => {
+            setSending(true);
+            if (!(await onAskSeveral(chosen.map((v) => v.id)))) setSending(false);
+          }}
+          className="btn-primary mt-3 w-full"
+        >
+          {sending
+            ? "Wird gesendet…"
+            : enough
+              ? chosen.length === 1
+                ? "1 weitere Person anfragen"
+                : `${chosen.length} Personen anfragen`
+              : "Mindestens zwei Personen wählen"}
+        </button>
+      )}
     </div>,
     document.body,
   );
@@ -523,6 +621,7 @@ export function DispoBoard({
   const [day, setDay] = useState<DayPayload | null>(null);
   const [roster, setRoster] = useState<RosterEntry[]>([]);
   const [declinedBySlot, setDeclinedBySlot] = useState<Record<string, string[]>>({});
+  const [askedBySlot, setAskedBySlot] = useState<Record<string, AskedPerson[]>>({});
   const [shiftRequestSlotId, setShiftRequestSlotId] = useState<string | null>(null);
   const [unsentByVolunteer, setUnsentByVolunteer] = useState<Record<string, number>>({});
   const [planning, setPlanning] = useState<PlanningInfo | null>(null);
@@ -547,6 +646,7 @@ export function DispoBoard({
     setDay(data.day);
     setRoster(data.roster ?? []);
     setDeclinedBySlot(data.declinedBySlot ?? {});
+    setAskedBySlot(data.askedBySlot ?? {});
     setUnsentByVolunteer(data.unsentByVolunteer ?? {});
     setPlanning(data.planning ?? null);
     setProposal(data.proposal ?? null);
@@ -679,6 +779,31 @@ export function DispoBoard({
     [load],
   );
 
+  async function askSeveral(slotId: string, volunteerIds: string[]): Promise<boolean> {
+    const { ok, data } = await sendWithAgeConfirm(`/api/slots/${slotId}/ask-several`, "POST", { volunteerIds }).catch(
+      () => ({ ok: false, data: { error: "Server nicht erreichbar. Bitte versuche es erneut." } as Record<string, unknown> }),
+    );
+    if (data.cancelled) return false;
+    if (!ok) {
+      alert(data.error ?? "Anfrage fehlgeschlagen.");
+      return false;
+    }
+    const failed = data.failed as string[];
+    setPlanMsg(
+      [
+        data.asked === 1 ? "1 Person angefragt." : `${data.asked} Personen angefragt.`,
+        "Die erste Zusage bekommt den Platz.",
+        data.emailSkipped ? "Achtung: SMTP ist nicht eingerichtet, es wurde keine E-Mail verschickt." : "",
+        failed.length > 0 ? `Nicht verschickt an: ${failed.join(", ")}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
+    closePicker();
+    await load();
+    return true;
+  }
+
   async function discardProposal(proposalId: string) {
     if (!confirm("Vorschlag der KI verwerfen?")) return;
     const query = new URLSearchParams({ eventDayId, proposalId });
@@ -750,6 +875,7 @@ export function DispoBoard({
         />
       )}
       <AssignPickerPopover
+        key={pickerSlotId}
         open={pickerSlotId != null}
         anchor={pickerAnchor}
         search={assignSearch}
@@ -758,6 +884,8 @@ export function DispoBoard({
         hintsFor={(id) => (pickerPlace ? personHints(planning, pickerPlace.task.id, id) : [])}
         assignedIds={assignedIds}
         onPick={handlePickVolunteer}
+        asked={askedBySlot[pickerSlotId ?? ""] ?? []}
+        onAskSeveral={pickerSlotId && !isPast && slotIsFree(day, pickerSlotId) ? (ids) => askSeveral(pickerSlotId, ids) : undefined}
         onClose={closePicker}
       />
 
@@ -804,7 +932,7 @@ export function DispoBoard({
         </section>
       )}
       {planMsg && (
-        <p role="status" className="mb-6 bg-slate-100 px-4 py-3 text-sm text-slate-800 dark:bg-slate-700 dark:text-slate-100">
+        <p role="status" className="sticky top-16 z-20 mb-6 border border-slate-300 bg-slate-100 dark:border-slate-600 lg:top-4 px-4 py-3 text-sm text-slate-800 dark:bg-slate-700 dark:text-slate-100">
           {planMsg}
         </p>
       )}
@@ -841,6 +969,7 @@ export function DispoBoard({
             <AssignmentSlot
               slot={sl}
               declinedNames={declinedBySlot[sl.id] ?? []}
+              asked={askedBySlot[sl.id] ?? []}
               canWrite={canWrite}
               onClear={() => void assign(sl.id, null)}
               allowSlotSelfSignup={

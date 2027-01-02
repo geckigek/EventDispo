@@ -1,13 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { AssignmentStatus, EventLifecycleStatus, SelfSignupStatus, SystemRole } from "@prisma/client";
-import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canDeleteEvent, canReadEvent, getWritableEvent } from "@/lib/event-access";
 import { loadDispoSessionFlags } from "@/lib/dispo-session";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
 import { randomScheduleShareToken } from "@/lib/share-token";
-import type { DayRow, EventPayload, PendingSu, RosterVol } from "@/app/events/[id]/types";
+import type { DayRow, EventPayload, PendingSu } from "@/app/events/[id]/types";
 
 export type EventSubpageContext = {
   userId: string;
@@ -17,7 +16,6 @@ export type EventSubpageContext = {
   isAdmin: boolean;
   canDeleteEvent: boolean;
   event: EventPayload;
-  rosterVolunteers: RosterVol[];
   pendingSelfSignups: PendingSu[];
   dispoSession: { myVolunteerId: string | null; allowSelfSignup: boolean };
 };
@@ -110,41 +108,33 @@ export async function loadEventSubpageContext(eventId: string): Promise<EventSub
     if (refreshed) event = refreshed;
   }
 
-  const [allVolunteers, pendingSignups] = await Promise.all([
-    canPlan
-      ? prisma.volunteer.findMany({
-          orderBy: byName,
-          select: { id: true, firstName: true, lastName: true, email: true },
-        })
-      : Promise.resolve([]),
-    prisma.selfSignupRequest.findMany({
-      where: {
-        status: SelfSignupStatus.PENDING,
-        shiftSlot: {
-          assignment: { status: AssignmentStatus.RESERVED_SELF },
+  const pendingSignups = await prisma.selfSignupRequest.findMany({
+    where: {
+      status: SelfSignupStatus.PENDING,
+      shiftSlot: {
+        assignment: { status: AssignmentStatus.RESERVED_SELF },
+        shift: {
+          task: {
+            area: {
+              eventDay: { eventId },
+            },
+          },
+        },
+      },
+    },
+    include: {
+      volunteer: { select: { fullName: true, email: true } },
+      shiftSlot: {
+        include: {
+          assignment: { select: { volunteerId: true } },
           shift: {
-            task: {
-              area: {
-                eventDay: { eventId },
-              },
-            },
+            include: { task: { include: { area: { include: { eventDay: true } } } } },
           },
         },
       },
-      include: {
-        volunteer: { select: { fullName: true, email: true } },
-        shiftSlot: {
-          include: {
-            assignment: { select: { volunteerId: true } },
-            shift: {
-              include: { task: { include: { area: { include: { eventDay: true } } } } },
-            },
-          },
-        },
-      },
-      orderBy: { createdAt: "asc" },
-    }),
-  ]);
+    },
+    orderBy: { createdAt: "asc" },
+  });
 
   // Nur für die Planung und nur, solange der Platz noch für die Person reserviert ist.
   const pendingSelfSignups = !canPlan
@@ -174,7 +164,6 @@ export async function loadEventSubpageContext(eventId: string): Promise<EventSub
     isAdmin: session.user.role === SystemRole.ADMIN,
     canDeleteEvent: mayDelete,
     event: serializeEvent(event, { includeShareToken: canPlan }),
-    rosterVolunteers: allVolunteers,
     pendingSelfSignups,
     dispoSession,
   };

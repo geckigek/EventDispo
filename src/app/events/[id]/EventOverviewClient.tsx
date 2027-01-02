@@ -208,15 +208,7 @@ export default function EventOverviewClient({
                 href={`${base}/schichtplan`}
                 icon="calendar"
                 title="Schichtplan"
-                description="Disposition bearbeiten und Selbstanmeldungen prüfen"
-              />
-            </li>
-            <li>
-              <LinkRow
-                href={`${base}/email-vorschlaege`}
-                icon="mail"
-                title="E-Mail-Vorschläge"
-                description="Schichtwahl und konkurrierende Einladungen"
+                description="Personen einteilen, per E-Mail anfragen und Anfragen von Helfern prüfen"
               />
             </li>
             <li>

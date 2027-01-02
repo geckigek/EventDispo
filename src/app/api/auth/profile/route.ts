@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { hashPassword, verifyPassword } from "@/lib/password";
@@ -123,6 +124,13 @@ export async function PATCH(req: Request) {
         },
       });
     }
+  });
+
+  const changed = [name && "Name", emailChanging && "E-Mail", phone !== undefined && "Telefon", newPassword && "Passwort"];
+  await logActivity({
+    action: "auth.profile",
+    actor: { userId: user.id },
+    details: `Geändert: ${changed.filter(Boolean).join(", ")}`,
   });
 
   const fresh = await prisma.user.findUnique({

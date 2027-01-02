@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { minAgeSchema } from "@/lib/age";
 import { requireEventCreator } from "@/lib/event-templates";
 import { prisma } from "@/lib/prisma";
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
     const station = await prisma.station.create({
       data: { name, minAge, names: { create: { key: stationKey(name), label: name } } },
     });
+    await logActivity({ action: "catalog.station_saved", details: `„${name}“ angelegt` });
     return NextResponse.json({ id: station.id }, { status: 201 });
   } catch (e) {
     if (!isDuplicate(e)) throw e;

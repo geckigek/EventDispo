@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { AppPermission, SystemRole } from "@prisma/client";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
+import { ROLE_LABELS } from "@/lib/role-labels";
 import { getAdminUserId } from "@/lib/admin-session";
 import {
   ALL_APP_PERMISSIONS,
@@ -54,6 +56,7 @@ export async function PATCH(req: Request) {
   }
 
   const { matrix } = parsed.data;
+  const previous = await prisma.rolePermission.findMany();
 
   await prisma.$transaction(async (tx) => {
     for (const role of CONFIGURABLE_ROLES) {
@@ -70,6 +73,15 @@ export async function PATCH(req: Request) {
       }
     }
   });
+
+  const before = new Set(previous.map((p) => `${p.role} ${p.permission}`));
+  const changes = CONFIGURABLE_ROLES.flatMap((role) => {
+    const now = new Set(matrix[role] ?? []);
+    return ALL_APP_PERMISSIONS.filter((p) => now.has(p) !== before.has(`${role} ${p}`)).map(
+      (p) => `${ROLE_LABELS[role]}: „${PERMISSION_LABELS[p]}“ ${now.has(p) ? "erlaubt" : "entzogen"}`,
+    );
+  });
+  if (changes.length > 0) await logActivity({ action: "admin.permissions", details: changes.join("\n") });
 
   return NextResponse.json({ ok: true, message: "Berechtigungen gespeichert." });
 }

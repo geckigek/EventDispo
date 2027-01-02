@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AppPermission, DayDispositionKind, EventLifecycleStatus } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { eachDayOfInterval, format } from "date-fns";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent, isAdminOrPlanner } from "@/lib/event-access";
@@ -188,6 +189,7 @@ export async function POST(req: Request) {
     },
     include: { days: true },
   });
+  await logActivity({ action: "event.created", eventId: event.id });
 
   return NextResponse.json({ event });
 }
@@ -222,6 +224,11 @@ async function createFrom(user: SessionUser, json: unknown) {
       days: { create: daysCreateInput(days, start) },
     },
     include: { days: true },
+  });
+  await logActivity({
+    action: "event.created",
+    eventId: event.id,
+    details: "templateId" in from ? "Aus einer Vorlage" : "Kopie einer früheren Veranstaltung",
   });
   if ("templateId" in from) {
     await prisma.eventTemplate.updateMany({ where: { id: from.templateId }, data: { lastUsedFor: name } });

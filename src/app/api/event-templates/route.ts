@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getWritableEvent } from "@/lib/event-access";
 import { loadTemplateDays } from "@/lib/event-structure";
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   };
   if (replace) {
     await prisma.eventTemplate.upsert({ where: { name }, create: { name, ...data }, update: data });
+    await logActivity({ action: "catalog.template_saved", details: `„${name}“ ersetzt` });
     return NextResponse.json({ ok: true });
   }
   try {
@@ -41,5 +43,6 @@ export async function POST(req: Request) {
     }
     throw e;
   }
+  await logActivity({ action: "catalog.template_saved", details: `„${name}“ angelegt` });
   return NextResponse.json({ ok: true }, { status: 201 });
 }

@@ -69,6 +69,12 @@ Für die Selbstanmeldung muss das Konto mit einem Eintrag im Helfer-Pool verknü
 
 **Was sehen Helfer im Schichtplan?** Freie Plätze und die eigenen Schichten. Plätze anderer erscheinen nur als „Belegt“, ohne Namen und ohne Unterschied zwischen angefragt und zugesagt, auch im PDF. Der öffentliche Link aus der Freigabe und der Schichtplan im Anhang der Infomail enthalten dagegen alle Namen.
 
+**Mehrere Personen um einen Platz fragen:** Klicke im Schichtplan auf einen freien Platz und wähle *Mehrere Personen fragen*. Alle bekommen eine E-Mail, die erste Zusage bekommt den Platz. Bis dahin steht am Platz, wer gefragt ist. Die Links gelten sieben Tage. Der frühere Reiter *E-Mail-Vorschläge* entfällt, bereits verschickte Links daraus funktionieren weiter.
+
+**Wer hat was gemacht?** Jede Veranstaltung hat einen Reiter *Protokoll*: Anfragen, Zu- und Absagen, Einteilungen und Änderungen mit Zeitpunkt und Person. Sehen können es alle, die den Schichtplan bearbeiten dürfen. Unter *Administration → Protokoll* sehen Administratoren zusätzlich Anmeldungen, Kontoänderungen und Einstellungen über alle Veranstaltungen. Beide lassen sich nach Text, Aktion und Zeitraum filtern.
+
+Einträge werden nach einem Jahr gelöscht. IP-Adressen und Passwörter werden nicht gespeichert. Löschst du jemanden aus dem Helfer-Pool, steht im Protokoll statt des Namens „Gelöschte Person“. Informiere eure Mitglieder in der Datenschutzerklärung über das Protokoll.
+
 **Was zeigt die Glocke?** Unter *Zu erledigen* stehen offene Anfragen, bis jemand sie beantwortet: für die Planung die Anfragen von Helfern, für Helfer die Anfragen der Planung. Unter *Neuigkeiten* stehen Zusagen, Ablehnungen und Absagen der letzten 90 Tage. Die Planungsmeldungen sehen alle, die den Schichtplan bearbeiten dürfen, nicht nur, wer die Veranstaltung angelegt hat. E-Mails werden unabhängig davon verschickt.
 
 ## Stationen und Helferprofile

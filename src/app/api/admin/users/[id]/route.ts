@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { SystemRole } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
+import { ROLE_LABELS } from "@/lib/role-labels";
 import { getAdminUserId } from "@/lib/admin-session";
-import { personNameShape, userNameData, volunteerNameData } from "@/lib/person-name";
+import { joinName, personNameShape, userNameData, volunteerNameData } from "@/lib/person-name";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -37,6 +39,7 @@ export async function PATCH(req: Request, props: Params) {
       prisma.user.update({ where: { id: target.id }, data: userNameData(name) }),
       prisma.volunteer.updateMany({ where: { userId: target.id }, data: volunteerNameData(name) }),
     ]);
+    await logActivity({ action: "admin.user_updated", account: joinName(name), details: `Bisheriger Name: ${target.name}` });
     return NextResponse.json({ ok: true });
   }
 
@@ -58,5 +61,12 @@ export async function PATCH(req: Request, props: Params) {
     select: { id: true, email: true, name: true, role: true, phone: true, createdAt: true },
   });
 
+  if (target.role !== newRole) {
+    await logActivity({
+      action: "admin.user_updated",
+      account: target.name,
+      details: `Rolle: ${ROLE_LABELS[target.role]} → ${ROLE_LABELS[newRole]}`,
+    });
+  }
   return NextResponse.json({ ok: true, user: updated });
 }

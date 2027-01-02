@@ -1,6 +1,7 @@
 import { EventLifecycleStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
 import { EVENT_LIFECYCLE_LABELS } from "@/lib/event-lifecycle";
@@ -123,5 +124,10 @@ export async function POST(req: Request, props: Params) {
     await prisma.event.update({ where: { id: event.id }, data: { lifecycleStatus: needed } });
     return fail("Keine E-Mail konnte verschickt werden. Bitte prüfe die SMTP-Einstellungen.", 502);
   }
+  await logActivity({
+    action: "event.info_mail",
+    eventId: event.id,
+    details: `An ${recipients.length - failed.length} von ${recipients.length} Personen`,
+  });
   return NextResponse.json({ sent: recipients.length - failed.length, failed });
 }

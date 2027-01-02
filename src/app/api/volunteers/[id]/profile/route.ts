@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AppPermission } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { ageSchema } from "@/lib/age";
 import { getAppSession } from "@/lib/api-session";
 import { roleHasPermission } from "@/lib/permissions";
@@ -85,5 +86,6 @@ export async function PUT(req: Request, props: Params) {
     return true;
   });
   if (!saved) return NextResponse.json({ error: "Helfer nicht gefunden" }, { status: 404 });
+  await logActivity({ action: "volunteer.updated", personId: id, details: "Profil und Wünsche" });
   return NextResponse.json({ message: "Profil gespeichert." });
 }

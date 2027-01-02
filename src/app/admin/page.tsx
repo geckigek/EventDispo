@@ -26,6 +26,9 @@ export default function AdminPage() {
           <LinkRow href="/admin/ki" icon="send" title="KI-Anbindung" description="Claude, ChatGPT oder lokale KI anbinden" />
         </li>
         <li>
+          <LinkRow href="/admin/protokoll" icon="list" title="Protokoll" description="Anmeldungen und Änderungen nachvollziehen" />
+        </li>
+        <li>
           <LinkRow
             href="/admin/branding"
             icon="image"

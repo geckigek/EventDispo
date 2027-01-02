@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "crypto";
+import { logActivity } from "@/lib/activity-log";
 import { appBaseUrl } from "@/lib/app-url";
 import { emailButton, emailFallbackLink, emailNote, escapeHtml, layoutEmail } from "@/lib/email-layout";
 import { clearLoginAttempts } from "@/lib/login-limit";
@@ -67,5 +68,6 @@ export async function resetPasswordWithToken(token: string, password: string): P
   });
   if (email === null) return false;
   clearLoginAttempts(email);
+  await logActivity({ action: "auth.password_reset", actor: { userId: row.userId, via: "link" } });
   return true;
 }
