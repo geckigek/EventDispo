@@ -43,6 +43,11 @@ function lifecycleScopeFilter(scope: string | null): Prisma.EventWhereInput {
   return { lifecycleStatus: { not: EventLifecycleStatus.EVENT_COMPLETED } };
 }
 
+/** Ohne den öffentlichen Link (er zeigt alle Namen) und den Entwurf der Infomail */
+function toListItem<T extends { scheduleShareToken: unknown; infoMail: unknown }>(event: T) {
+  return { ...event, scheduleShareToken: undefined, infoMail: undefined };
+}
+
 export async function GET(req: Request) {
   const session = await getAppSession();
   if (!session.user) {
@@ -67,7 +72,7 @@ export async function GET(req: Request) {
       }),
       poolCount(),
     ]);
-    return NextResponse.json({ events, volunteerPoolCount });
+    return NextResponse.json({ events: events.map(toListItem), volunteerPoolCount });
   }
 
   const myAssignments = await prisma.assignment.findMany({
@@ -109,7 +114,7 @@ export async function GET(req: Request) {
     poolCount(),
   ]);
 
-  return NextResponse.json({ events, volunteerPoolCount });
+  return NextResponse.json({ events: events.map(toListItem), volunteerPoolCount });
 }
 
 export async function POST(req: Request) {

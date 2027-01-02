@@ -67,6 +67,8 @@ Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die 
 
 Für die Selbstanmeldung muss das Konto mit einem Eintrag im Helfer-Pool verknüpft sein. Das geschieht automatisch, wenn beide dieselbe E-Mail-Adresse haben, sonst verknüpfst du sie unter *Administration → Benutzer*. Anmelden können sich Helfer, solange die Veranstaltung den Status „Anmeldung offen“ hat.
 
+**Was sehen Helfer im Schichtplan?** Freie Plätze und die eigenen Schichten. Plätze anderer erscheinen nur als „Belegt“, ohne Namen und ohne Unterschied zwischen angefragt und zugesagt, auch im PDF. Der öffentliche Link aus der Freigabe und der Schichtplan im Anhang der Infomail enthalten dagegen alle Namen.
+
 ## Stationen und Helferprofile
 
 Mit diesen Angaben findest du schneller die passende Person für eine Schicht. Sie sind freiwillig, ohne sie funktioniert die Planung wie gewohnt.

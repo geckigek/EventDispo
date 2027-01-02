@@ -4,8 +4,10 @@ import { de } from "date-fns/locale";
 import { DayDispositionKind } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
-import { canReadEvent } from "@/lib/event-access";
+import { loadOwnVolunteerId } from "@/lib/dispo-session";
+import { canReadEvent, isAdminOrPlanner } from "@/lib/event-access";
 import { loadDayForPdf } from "@/lib/pdf-day";
+import { hideOthersFromHelper } from "@/lib/schedule-privacy";
 import { buildDispositionGridPdfBuffer, toPdfSafeText } from "@/lib/pdf-schedule";
 
 type Params = { params: Promise<{ id: string }> };
@@ -51,6 +53,10 @@ export async function GET(req: Request, props: Params) {
 
     if (areaId && areaId.length > 0 && !day.areas.some((a) => a.id === areaId)) {
       return NextResponse.json({ error: "Bereich nicht gefunden oder gehört nicht zu diesem Tag." }, { status: 404 });
+    }
+
+    if (!isAdminOrPlanner(session.user)) {
+      hideOthersFromHelper(day, await loadOwnVolunteerId(session.user));
     }
 
     const dateLine = format(day.date, "EEEE, d. MMMM yyyy", { locale: de });

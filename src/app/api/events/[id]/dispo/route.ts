@@ -3,9 +3,11 @@ import { AssignmentStatus, CompetingInviteStatus, OfferBundleStatus } from "@pri
 import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
-import { canReadEvent, getWritableEvent } from "@/lib/event-access";
+import { loadOwnVolunteerId } from "@/lib/dispo-session";
+import { canReadEvent, getWritableEvent, isAdminOrPlanner } from "@/lib/event-access";
 import { loadProposal } from "@/lib/plan-proposal";
 import { loadPlanningInfo } from "@/lib/planning-info";
+import { hideOthersFromHelper } from "@/lib/schedule-privacy";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -59,7 +61,9 @@ export async function GET(req: Request, props: Params) {
   }
 
   const canWrite = !!(await getWritableEvent(session.user, params.id));
-  if (!canWrite) {
+  if (!isAdminOrPlanner(session.user)) {
+    hideOthersFromHelper(day, await loadOwnVolunteerId(session.user));
+  } else if (!canWrite) {
     // Kontaktdaten, Notizen und der Helfer-Pool sind nur für die Planung bestimmt.
     for (const area of day.areas)
       for (const task of area.tasks)

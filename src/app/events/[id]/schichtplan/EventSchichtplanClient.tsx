@@ -36,6 +36,7 @@ export default function EventSchichtplanClient({
   myVolunteerId,
   allowSelfSignup,
   pendingSelfSignups,
+  signupHint,
   generalSignupBlocks,
 }: {
   event: EventPayload;
@@ -44,6 +45,8 @@ export default function EventSchichtplanClient({
   myVolunteerId: string | null;
   allowSelfSignup: boolean;
   pendingSelfSignups: PendingSu[];
+  /** Warum Helfer hier gerade nichts anfragen können */
+  signupHint: string | null;
   generalSignupBlocks: GeneralSignupBlock[];
 }) {
   const router = useRouter();
@@ -227,6 +230,11 @@ export default function EventSchichtplanClient({
               ? "Wähle freie Schichten aus, auch an mehreren Tagen, und frage sie gemeinsam an."
               : "Tag wählen und bei Bedarf nach Bereich filtern."}
         </p>
+        {signupHint && (
+          <p className="mt-4 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+            {signupHint}
+          </p>
+        )}
       </div>
 
       {canPlan && pendingByVolunteer.length > 0 && (

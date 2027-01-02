@@ -35,6 +35,8 @@ type Slot = {
   id: string;
   index: number;
   isClosed: boolean;
+  /** Nur für Helfer: von jemand anderem belegt oder angefragt, ohne Angabe von wem */
+  taken?: boolean;
   assignment: Assignment | null;
 };
 
@@ -172,6 +174,9 @@ function AssignmentSlot({
     if (slot.isClosed) {
       return "border-slate-200 bg-slate-100 text-slate-400 line-through dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-500";
     }
+    if (slot.taken) {
+      return "border-red-300 bg-red-50 dark:border-red-800 dark:bg-red-950/50";
+    }
     if (isMineReserved || st === "RESERVED_SELF") {
       return "border-amber-300 bg-amber-50/60 dark:border-amber-600 dark:bg-amber-950/45";
     }
@@ -219,6 +224,12 @@ function AssignmentSlot({
           className={`flex flex-1 items-center justify-center text-center text-[10px] dark:text-slate-400 sm:text-xs ${slotInnerMin}`}
         >
           geschlossen
+        </span>
+      ) : slot.taken ? (
+        <span
+          className={`flex flex-1 items-center justify-center text-center text-xs font-semibold text-red-800 dark:text-red-200 ${slotInnerMin}`}
+        >
+          Belegt
         </span>
       ) : name ? (
         <div
