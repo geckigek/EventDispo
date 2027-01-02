@@ -25,23 +25,6 @@ export async function loadSlotWithEvent(slotId: string) {
   });
 }
 
-export function slotSummary(slot: {
-  shift: {
-    label: string;
-    startTime: string;
-    endTime: string | null;
-    task: { name: string; area: { name: string; eventDay: { date: Date } } };
-  };
-  index: number;
-}): string {
-  const { shift } = slot;
-  const time =
-    shift.endTime && shift.endTime.length > 0
-      ? `${shift.startTime}–${shift.endTime}`
-      : `${shift.startTime}–Ende`;
-  return `${shift.task.area.name} · ${shift.task.name} · ${shift.label} (${time}) · Platz ${slot.index + 1}`;
-}
-
 type SlotForDetails = {
   index: number;
   shift: {
