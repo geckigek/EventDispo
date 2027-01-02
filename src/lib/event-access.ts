@@ -12,32 +12,31 @@ export function isAdminOrPlanner(user: SessionUser): boolean {
   );
 }
 
+/** Die Planung arbeitet gemeinsam: Wer das Recht dazu hat, bearbeitet jede Veranstaltung, egal wer sie angelegt hat. */
 export async function getWritableEvent(user: SessionUser, eventId: string) {
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) return null;
-  if (user.role === SystemRole.ADMIN) return event;
-  if (
-    (user.role === SystemRole.EVENT_PLANNER || user.role === SystemRole.EVENT_ADMIN) &&
-    event.createdById === user.userId
-  ) {
-    const can = await roleHasPermission(user.role, AppPermission.EVENT_DISPOSITION_EDIT);
-    return can ? event : null;
-  }
-  return null;
+  if (!isAdminOrPlanner(user)) return null;
+  return (await roleHasPermission(user.role, AppPermission.EVENT_DISPOSITION_EDIT)) ? event : null;
+}
+
+/** Löschen ist endgültig und bleibt deshalb bei der Person, die die Veranstaltung angelegt hat, und Administratoren. */
+export async function canDeleteEvent(user: SessionUser, event: { createdById: string }): Promise<boolean> {
+  if (user.role === SystemRole.ADMIN) return true;
+  return (
+    isAdminOrPlanner(user) &&
+    event.createdById === user.userId &&
+    (await roleHasPermission(user.role, AppPermission.EVENT_DELETE))
+  );
 }
 
 export async function canReadEvent(user: SessionUser, eventId: string): Promise<boolean> {
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    select: { id: true, createdById: true, schedulePublishedAt: true, lifecycleStatus: true },
+    select: { id: true, schedulePublishedAt: true, lifecycleStatus: true },
   });
   if (!event) return false;
-  if (user.role === SystemRole.ADMIN) return true;
-  if (
-    (user.role === SystemRole.EVENT_PLANNER || user.role === SystemRole.EVENT_ADMIN) &&
-    event.createdById === user.userId
-  )
-    return true;
+  if (isAdminOrPlanner(user)) return true;
   if (event.schedulePublishedAt) return true;
 
   if (user.role === SystemRole.HELPER && isRegistrationPhaseOpen(event.lifecycleStatus)) {

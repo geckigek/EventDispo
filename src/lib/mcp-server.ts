@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import { AssignmentStatus, SystemRole } from "@prisma/client";
+import { AssignmentStatus } from "@prisma/client";
 import { z } from "zod";
 import { appBaseUrl } from "@/lib/app-url";
 import { getWritableEvent } from "@/lib/event-access";
@@ -87,10 +87,7 @@ export function createEventDispoServer(caller: McpCaller): McpServer {
     ({ include_past }) =>
       run("Veranstaltungen gelesen", async () => {
         const rows = await prisma.event.findMany({
-          where: {
-            ...(include_past ? {} : { endDate: { gte: todayDate() } }),
-            ...(caller.user.role === SystemRole.ADMIN ? {} : { createdById: caller.user.userId }),
-          },
+          where: include_past ? {} : { endDate: { gte: todayDate() } },
           orderBy: { startDate: include_past ? "desc" : "asc" },
           take: 50,
           include: { days: { orderBy: { date: "asc" }, select: { id: true, date: true } } },

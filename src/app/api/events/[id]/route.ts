@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AppPermission, DayDispositionKind, EventLifecycleStatus, ReplacementMode } from "@prisma/client";
+import { DayDispositionKind, EventLifecycleStatus, ReplacementMode } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
-import { canReadEvent, getWritableEvent } from "@/lib/event-access";
+import { canDeleteEvent, canReadEvent, getWritableEvent } from "@/lib/event-access";
 import { canTransitionLifecycleManually, earlierLifecycleStatuses } from "@/lib/event-lifecycle";
 import { ensureGeneralSignupAreasForDay } from "@/lib/general-signup-layout";
-import { roleHasPermission } from "@/lib/permissions";
 import { randomScheduleShareToken } from "@/lib/share-token";
 
 const patchSchema = z
@@ -197,9 +196,8 @@ export async function DELETE(_req: Request, props: Params) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
   }
 
-  const writable = await getWritableEvent(session.user, params.id);
-  const canDelete = await roleHasPermission(session.user.role, AppPermission.EVENT_DELETE);
-  if (!writable || !canDelete) {
+  const event = await prisma.event.findUnique({ where: { id: params.id }, select: { createdById: true } });
+  if (!event || !(await canDeleteEvent(session.user, event))) {
     return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
   }
 

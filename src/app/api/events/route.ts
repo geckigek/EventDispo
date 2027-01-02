@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { AppPermission, DayDispositionKind, EventLifecycleStatus, SystemRole } from "@prisma/client";
+import { AppPermission, DayDispositionKind, EventLifecycleStatus } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import { eachDayOfInterval, format } from "date-fns";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
-import { getWritableEvent } from "@/lib/event-access";
+import { getWritableEvent, isAdminOrPlanner } from "@/lib/event-access";
 import { addUtcDays, daysCreateInput, loadTemplateDays } from "@/lib/event-structure";
 import { toTemplateData } from "@/lib/event-templates";
 import { roleHasPermission } from "@/lib/permissions";
@@ -53,27 +53,15 @@ export async function GET(req: Request) {
   const scope = url.searchParams.get("scope") ?? "active";
   const lifecycleWhere = lifecycleScopeFilter(scope);
 
-  const { userId, role } = session.user;
+  const { userId } = session.user;
 
   const poolCount = () => prisma.volunteer.count();
   const eventInclude = { _count: { select: { days: true as const } } };
 
-  if (role === SystemRole.ADMIN) {
+  if (isAdminOrPlanner(session.user)) {
     const [events, volunteerPoolCount] = await Promise.all([
       prisma.event.findMany({
         where: lifecycleWhere,
-        orderBy: { startDate: "desc" },
-        include: eventInclude,
-      }),
-      poolCount(),
-    ]);
-    return NextResponse.json({ events, volunteerPoolCount });
-  }
-
-  if (role === SystemRole.EVENT_PLANNER || role === SystemRole.EVENT_ADMIN) {
-    const [events, volunteerPoolCount] = await Promise.all([
-      prisma.event.findMany({
-        where: { createdById: userId, ...lifecycleWhere },
         orderBy: { startDate: "desc" },
         include: eventInclude,
       }),
@@ -213,7 +201,7 @@ async function createFrom(user: SessionUser, json: unknown) {
     if (!template) return NextResponse.json({ error: "Diese Vorlage gibt es nicht mehr." }, { status: 404 });
     days = toTemplateData(template).days;
   } else {
-    // Nur eigene Veranstaltungen kopieren, sonst wäre der Aufbau fremder Events einsehbar.
+    // Nur kopieren, was die Person auch bearbeiten darf.
     const source = await getWritableEvent(user, from.eventId);
     if (!source) return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
     days = await loadTemplateDays(source.id);
