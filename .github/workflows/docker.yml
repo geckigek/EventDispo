@@ -34,6 +34,15 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      # Ein Aussetzer bei Docker Hub soll keinen Lauf abbrechen: mehrmals versuchen, dann über Googles Spiegel.
+      - name: Images für Datenbank und HTTPS laden
+        env:
+          EVENTDISPO_IMAGE: eventdispo:test
+          POSTGRES_PASSWORD: citest
+          SESSION_SECRET: nur-fuer-den-ci-test-0123456789abcdef
+          APP_URL: http://localhost:3000
+        run: bash .github/scripts/images-laden.sh
+
       - name: Image starten und Anmeldung testen
         env:
           EVENTDISPO_IMAGE: eventdispo:test
@@ -43,14 +52,11 @@ jobs:
           ADMIN_EMAIL: ci@example.com
           ADMIN_PASSWORD: ci-test-passwort
         run: |
+          . .github/scripts/fehler-melden.sh
           docker compose -f docker-compose.prod.yml up -d
-          for i in $(seq 30); do
-            curl -fsS -o /dev/null http://localhost:3000/login && break
-            sleep 2
-          done
+          bash .github/scripts/warten.sh http://localhost:3000/login
           curl -fsS http://localhost:3000/api/auth/login -H 'Content-Type: application/json' \
-            -d '{"email":"ci@example.com","password":"ci-test-passwort"}' \
-            || { docker compose -f docker-compose.prod.yml logs; exit 1; }
+            -d '{"email":"ci@example.com","password":"ci-test-passwort"}'
 
       # Für "localhost" stellt Caddy selbst ein Zertifikat aus, daher curl -k. Let's Encrypt braucht eine echte Domain.
       - name: HTTPS über Caddy testen
@@ -62,12 +68,9 @@ jobs:
           COMPOSE_PROFILES: https
           DOMAIN: localhost
         run: |
-          trap 'docker compose -f docker-compose.prod.yml logs caddy' ERR
+          . .github/scripts/fehler-melden.sh
           docker compose -f docker-compose.prod.yml up -d
-          for i in $(seq 30); do
-            curl -kfsS -o /dev/null https://localhost/login && break
-            sleep 2
-          done
+          bash .github/scripts/warten.sh https://localhost/login
           curl -kfsS -c cookies.txt -o /dev/null https://localhost/api/auth/login -H 'Content-Type: application/json' \
             -d '{"email":"ci@example.com","password":"ci-test-passwort"}'
           curl -kfsS -b cookies.txt https://localhost/api/auth/me | grep ci@example.com
@@ -76,6 +79,7 @@ jobs:
       # Führt die Befehle aus, die in docs/betrieb.md stehen.
       - name: Sicherung, Wiederherstellung und Passwort-Reset aus der Doku testen
         run: |
+          . .github/scripts/fehler-melden.sh
           cat > .env <<'EOF'
           COMPOSE_FILE=docker-compose.prod.yml
           COMPOSE_PROFILES=https
@@ -99,12 +103,19 @@ jobs:
           sicherung="$sicherung" bash -e wiederherstellen.sh
           docker compose exec -T app cat public/uploads/branding/test.txt
           printf 'ci@example.com\nneues-ci-passwort\n' | bash passwort.sh
-          for i in $(seq 30); do
-            curl -kfsS -o /dev/null https://localhost/login && break
-            sleep 2
-          done
+          bash .github/scripts/warten.sh https://localhost/login
           curl -kfsS https://localhost/api/auth/login -H 'Content-Type: application/json' \
             -d '{"email":"ci@example.com","password":"neues-ci-passwort"}'
+
+      - name: Protokolle nach einem Fehler
+        if: failure()
+        run: |
+          docker ps -a
+          for c in $(docker ps -aq); do
+            echo "::group::$(docker inspect -f '{{.Name}}' "$c")"
+            docker logs --tail 200 "$c" 2>&1
+            echo "::endgroup::"
+          done
 
       - name: Docker-Tags bestimmen
         if: github.ref_type == 'tag'
