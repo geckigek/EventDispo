@@ -67,6 +67,8 @@ Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die 
 
 Für die Selbstanmeldung muss das Konto mit einem Eintrag im Helfer-Pool verknüpft sein. Das geschieht automatisch, wenn beide dieselbe E-Mail-Adresse haben, sonst verknüpfst du sie unter *Administration → Benutzer*. Anmelden können sich Helfer, solange die Veranstaltung den Status „Anmeldung offen“ hat.
 
+Für den allgemeinen Auf- und Abbau wählst du in der Veranstaltung unter *Einstellungen → Tage & Modi* die passende Art des Tages. Dort legst du auch fest, ob sich Helfer selbst eintragen dürfen oder nur die Planung einteilt. Die Anmeldungen siehst du im Schichtplan.
+
 **Was sehen Helfer im Schichtplan?** Freie Plätze und die eigenen Schichten. Plätze anderer erscheinen nur als „Belegt“, ohne Namen und ohne Unterschied zwischen angefragt und zugesagt, auch im PDF. Der öffentliche Link aus der Freigabe und der Schichtplan im Anhang der Infomail enthalten dagegen alle Namen.
 
 **Mehrere Personen um einen Platz fragen:** Klicke im Schichtplan auf einen freien Platz und wähle *Mehrere Personen fragen*. Alle bekommen eine E-Mail, die erste Zusage bekommt den Platz. Bis dahin steht am Platz, wer gefragt ist. Die Links gelten sieben Tage. Der frühere Reiter *E-Mail-Vorschläge* entfällt, bereits verschickte Links daraus funktionieren weiter.

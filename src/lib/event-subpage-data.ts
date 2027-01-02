@@ -35,7 +35,6 @@ function serializeEvent(
       date: Date;
       kind: DayRow["kind"];
       note: string | null;
-      showDispositionGrid: boolean;
       setupSignupEnabled: boolean;
       teardownSignupEnabled: boolean;
     }[];
@@ -55,7 +54,6 @@ function serializeEvent(
       date: d.date.toISOString(),
       kind: d.kind,
       note: d.note,
-      showDispositionGrid: d.showDispositionGrid,
       setupSignupEnabled: d.setupSignupEnabled,
       teardownSignupEnabled: d.teardownSignupEnabled,
     })),

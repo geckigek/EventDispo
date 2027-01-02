@@ -5,7 +5,6 @@ export type DayRow = {
   date: string;
   kind: DayDispositionKind;
   note: string | null;
-  showDispositionGrid: boolean;
   setupSignupEnabled: boolean;
   teardownSignupEnabled: boolean;
 };

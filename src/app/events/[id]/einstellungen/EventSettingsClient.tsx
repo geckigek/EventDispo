@@ -5,20 +5,30 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useCallback, useState } from "react";
 import { DayDispositionKind, type ReplacementMode } from "@prisma/client";
+import { DAY_KIND_LABELS, SHIFT_KIND_LABELS, shiftKindsForDay } from "@/lib/structure";
 import type { DayRow, EventPayload } from "../types";
 import { AddDayForm } from "./AddDayForm";
 import { EventStructure } from "./EventStructure";
 import { ReplacementSettings } from "./ReplacementSettings";
 
-const KIND_OPTIONS: { value: DayDispositionKind; label: string }[] = [
-  { value: "NO_DISPO", label: "Keine Dispo (Feiertag)" },
-  { value: "SETUP", label: "Aufbau" },
-  { value: "TEARDOWN", label: "Abbau" },
-  { value: "EVENT", label: "Veranstaltung" },
-  { value: "SETUP_AND_EVENT", label: "Aufbau + Veranstaltung" },
-  { value: "TEARDOWN_AND_EVENT", label: "Abbau + Veranstaltung" },
-  { value: "CUSTOM", label: "Individuell (Hinweis nutzen)" },
+const KIND_OPTIONS: DayDispositionKind[] = [
+  "NO_DISPO",
+  "SETUP",
+  "TEARDOWN",
+  "EVENT",
+  "SETUP_AND_EVENT",
+  "TEARDOWN_AND_EVENT",
+  "CUSTOM",
 ];
+
+/** Schichten, für die sich die Selbstanmeldung ein- und ausschalten lässt */
+const SIGNUP_SWITCHES = [
+  { shiftKind: "SETUP", field: "setupSignupEnabled" },
+  { shiftKind: "TEARDOWN", field: "teardownSignupEnabled" },
+] as const;
+
+const signupSwitches = (kind: DayDispositionKind) =>
+  SIGNUP_SWITCHES.filter((s) => shiftKindsForDay(kind).includes(s.shiftKind));
 
 type TabId = "tage" | "struktur" | "absagen";
 
@@ -54,7 +64,6 @@ export default function EventSettingsClient({
             dayId: d.id,
             kind: d.kind,
             note: d.note,
-            showDispositionGrid: d.showDispositionGrid,
             setupSignupEnabled: d.setupSignupEnabled,
             teardownSignupEnabled: d.teardownSignupEnabled,
           })),
@@ -79,16 +88,12 @@ export default function EventSettingsClient({
       prev.map((d) => {
         if (d.id !== dayId) return d;
         const next: DayRow = { ...d, kind };
-        if (kind === DayDispositionKind.NO_DISPO) {
-          next.showDispositionGrid = false;
-          next.setupSignupEnabled = false;
-          next.teardownSignupEnabled = false;
-        } else if (kind === DayDispositionKind.SETUP || kind === DayDispositionKind.SETUP_AND_EVENT) {
-          next.setupSignupEnabled = true;
-          next.teardownSignupEnabled = false;
-        } else if (kind === DayDispositionKind.TEARDOWN || kind === DayDispositionKind.TEARDOWN_AND_EVENT) {
-          next.teardownSignupEnabled = true;
-          next.setupSignupEnabled = false;
+        const before = signupSwitches(d.kind);
+        const after = signupSwitches(kind);
+        for (const s of SIGNUP_SWITCHES) {
+          // War der Schalter schon sichtbar, bleibt die Wahl. Sonst ist Auf- und Abbau offen, außer bei „Individuell“.
+          next[s.field] =
+            after.includes(s) && (before.includes(s) ? d[s.field] : kind !== DayDispositionKind.CUSTOM);
         }
         return next;
       }),
@@ -150,13 +155,12 @@ export default function EventSettingsClient({
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Tage &amp; Modi</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Pro Tag: Art des Tages, Dispo-Raster, Auf-/Abbau-Anmeldung. Anschließend „Tage speichern“.
+            Für Tage mit Auf- oder Abbau entsteht beim Speichern der Bereich „Allgemeiner Aufbau“ oder „Allgemeiner
+            Abbau“. Lege fest, ob sich Helfer dort selbst eintragen dürfen oder nur die Planung einteilt.
           </p>
           <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            Bei <strong>Aufbau</strong> (inkl. „+ Veranstaltung“) wird nur <strong>Aufbau-Anmeldung</strong> aktiviert,
-            Abbau-Anmeldung aus; bei <strong>Abbau</strong> (inkl. „+ Veranstaltung“) umgekehrt. Beim Speichern wird bei
-            Bedarf der passende Bereich „Allgemeiner Aufbau“ oder „Allgemeiner Abbau“ angelegt – Spezialbereiche in der
-            Disposition sind weiterhin möglich.
+            Für Schichten der Veranstaltung ist die Selbstanmeldung immer möglich. Helfer können sich nur beim Status
+            „Anmeldung offen“ eintragen. Bei „Individuell“ legst du Auf- und Abbauschichten unter „Struktur“ selbst an.
           </p>
           <div className="mt-4 overflow-x-auto">
             <table className="min-w-full text-left text-sm">
@@ -164,15 +168,14 @@ export default function EventSettingsClient({
                 <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-600 dark:text-slate-400">
                   <th className="py-2 pr-4">Datum</th>
                   <th className="py-2 pr-4">Art</th>
-                  <th className="py-2 pr-4">Dispo-Raster</th>
-                  <th className="py-2 pr-4">Aufbau-Anmeldung</th>
-                  <th className="py-2 pr-4">Abbau-Anmeldung</th>
+                  <th className="py-2 pr-4">Helfer dürfen sich selbst eintragen</th>
                   <th className="py-2">Hinweis</th>
                 </tr>
               </thead>
               <tbody>
                 {days.map((d) => {
                   const noDispo = d.kind === DayDispositionKind.NO_DISPO;
+                  const switches = signupSwitches(d.kind);
                   return (
                     <tr
                       key={d.id}
@@ -188,36 +191,28 @@ export default function EventSettingsClient({
                           onChange={(e) => setKindForDay(d.id, e.target.value as DayDispositionKind)}
                           className="max-w-[12rem] rounded border border-slate-300 bg-white px-2 py-1 text-xs sm:max-w-none sm:text-sm dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100"
                         >
-                          {KIND_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>
-                              {o.label}
+                          {KIND_OPTIONS.map((kind) => (
+                            <option key={kind} value={kind}>
+                              {DAY_KIND_LABELS[kind]}
                             </option>
                           ))}
                         </select>
                       </td>
                       <td className="py-2 pr-4">
-                        <input
-                          type="checkbox"
-                          disabled={!canWrite || noDispo}
-                          checked={d.showDispositionGrid}
-                          onChange={(e) => updateDay(d.id, { showDispositionGrid: e.target.checked })}
-                        />
-                      </td>
-                      <td className="py-2 pr-4">
-                        <input
-                          type="checkbox"
-                          disabled={!canWrite || noDispo}
-                          checked={d.setupSignupEnabled}
-                          onChange={(e) => updateDay(d.id, { setupSignupEnabled: e.target.checked })}
-                        />
-                      </td>
-                      <td className="py-2 pr-4">
-                        <input
-                          type="checkbox"
-                          disabled={!canWrite || noDispo}
-                          checked={d.teardownSignupEnabled}
-                          onChange={(e) => updateDay(d.id, { teardownSignupEnabled: e.target.checked })}
-                        />
+                        {switches.length === 0 && <span className="text-slate-500 dark:text-slate-400">–</span>}
+                        <div className="flex flex-wrap gap-x-4 gap-y-1">
+                          {switches.map((s) => (
+                            <label key={s.field} className="flex items-center gap-2 whitespace-nowrap">
+                              <input
+                                type="checkbox"
+                                disabled={!canWrite}
+                                checked={d[s.field]}
+                                onChange={(e) => updateDay(d.id, { [s.field]: e.target.checked })}
+                              />
+                              {SHIFT_KIND_LABELS[s.shiftKind]}
+                            </label>
+                          ))}
+                        </div>
                       </td>
                       <td className="py-2">
                         <input
