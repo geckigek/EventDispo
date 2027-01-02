@@ -4,6 +4,7 @@ import { windowCoversShift } from "@/lib/availability";
 import { GENERAL_SETUP_AREA_NAME, GENERAL_TEARDOWN_AREA_NAME } from "@/lib/general-signup-layout";
 import { matchingTags, personHints, type Hint } from "@/lib/person-hints";
 import { byName } from "@/lib/person-name";
+import { fillShifts } from "@/lib/plan-fill";
 import { loadPlanningInfo } from "@/lib/planning-info";
 import { prisma } from "@/lib/prisma";
 import { shiftTimesOverlap } from "@/lib/shift-time-overlap";
@@ -201,7 +202,7 @@ async function loadOpenShifts(eventId: string, eventDayId: string) {
 /**
  * Schlägt für jeden freien Platz eine Person vor, speichert aber nichts.
  * Reihenfolge: passende Zeit, Wunsch oder passender Tag, Erfahrung; bei gleicher Eignung, wer bisher weniger Schichten hat.
- * „Bitte nicht“ kommt erst zum Zug, wenn sonst niemand bleibt.
+ * „Bitte nicht“ kommt erst zum Zug, wenn sonst niemand bleibt. Lieber tauscht jemand die Schicht, als dass ein Platz leer bleibt.
  * Mit preset wird nichts berechnet, sondern die vorhandene Wahl gezeigt, soweit sie noch passt.
  */
 export async function suggestPlan(
@@ -215,20 +216,18 @@ export async function suggestPlan(
     .filter((s) => !areaId || s.areaId === areaId)
     .map((s) => (replace ? { ...s, slots: s.slots.filter((slot) => replace.slotIds.has(slot.id)) } : s))
     .filter((s) => s.slots.length > 0);
-  const before = new Map(counts);
-  const busyBefore = new Map(busy);
 
   // Bei Gleichstand je Veranstaltung eine andere Reihenfolge, sonst träfe es immer den Anfang des Alphabets.
   const draw = new Map(volunteers.map((v) => [v.id, createHash("sha256").update(eventId + v.id).digest("hex")]));
   const late = (c: Candidate) => Number(!!replace?.askLast.has(c.id) && !c.offered);
-  const compare = (a: Candidate, b: Candidate) =>
+  const compare = (a: Candidate, b: Candidate, added: (id: string) => number = () => 0) =>
     Number(a.dislikes) - Number(b.dislikes) ||
     late(a) - late(b) ||
     b.fit - a.fit ||
-    (counts.get(a.id) ?? 0) - (counts.get(b.id) ?? 0) ||
+    (counts.get(a.id) ?? 0) + added(a.id) - (counts.get(b.id) ?? 0) - added(b.id) ||
     (draw.get(a.id)! < draw.get(b.id)! ? -1 : 1);
 
-  for (const s of shifts) s.candidates.sort(compare);
+  for (const s of shifts) s.candidates.sort((a, b) => compare(a, b));
 
   if (preset) {
     const taken = new Map(busy);
@@ -238,32 +237,16 @@ export async function suggestPlan(
     return toSuggestion((slotId) => chosen.get(slotId) ?? null);
   }
 
-  const open = shifts.map((s) => ({ ...s, picked: [] as string[] }));
-  for (const allowDislikes of replace ? [false] : [false, true]) {
-    const waiting = open.map((shift) => ({
-      shift,
-      free: shift.candidates.filter(
-        (c) => (allowDislikes || !c.dislikes) && !busy.get(c.id)?.some((t) => overlaps(t, shift.shift)),
-      ),
-    }));
-    for (;;) {
-      // Immer zuerst die Schicht mit der knappsten Auswahl, damit möglichst wenige Plätze leer bleiben.
-      const spare = ({ shift, free }: (typeof waiting)[number]) =>
-        free.length - (shift.slots.length - shift.picked.length);
-      const fillable = waiting.filter((w) => w.free.length > 0 && w.shift.picked.length < w.shift.slots.length);
-      if (fillable.length === 0) break;
-      const { shift, free } = fillable.reduce((x, y) => (spare(y) < spare(x) ? y : x));
-      const { id } = free.reduce((x, y) => (compare(y, x) < 0 ? y : x));
-      shift.picked.push(id);
-      busy.set(id, [...(busy.get(id) ?? []), shift.shift]);
-      counts.set(id, (counts.get(id) ?? 0) + 1);
-      for (const w of waiting) {
-        if (overlaps(w.shift.shift, shift.shift)) w.free = w.free.filter((c) => c.id !== id);
-      }
-    }
-  }
-
-  const result = new Map(open.flatMap((s) => s.slots.map((slot, i) => [slot.id, s.picked[i] ?? null] as const)));
+  const picked = fillShifts(
+    shifts.map((s) => ({ ...s, slotCount: s.slots.length })),
+    {
+      overlaps: (a, b) => overlaps(a.shift, b.shift),
+      isBusy: (id, { shift }) => !!busy.get(id)?.some((t) => overlaps(t, shift)),
+      compare,
+      dislikesAsLastResort: !replace,
+    },
+  );
+  const result = new Map(shifts.flatMap((s, i) => s.slots.map((slot, n) => [slot.id, picked[i][n] ?? null] as const)));
   return toSuggestion((slotId) => result.get(slotId) ?? null);
 
   function toSuggestion(personFor: (slotId: string) => string | null): PlanSuggestion {
@@ -279,11 +262,11 @@ export async function suggestPlan(
         candidates: candidates.map(({ id, hints }) => ({
           id,
           hints,
-          busy: !!busyBefore.get(id)?.some((t) => overlaps(t, shift)),
+          busy: !!busy.get(id)?.some((t) => overlaps(t, shift)),
         })),
         ageUnknown,
       })),
-      people: Object.fromEntries(volunteers.map((v) => [v.id, { name: v.fullName, shifts: before.get(v.id) ?? 0 }])),
+      people: Object.fromEntries(volunteers.map((v) => [v.id, { name: v.fullName, shifts: counts.get(v.id) ?? 0 }])),
     };
   }
 }

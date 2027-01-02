@@ -107,7 +107,7 @@ Im Schichtplan sucht „Plan vorschlagen“ für die freien Plätze des gewählt
 - für die Station zu jung ist oder dessen Alter bei einer Station mit Altersgrenze nicht bekannt ist,
 - für diese Schicht oder Uhrzeit abgesagt hat. Hat die Person danach andere Zeiten angegeben, gelten nur diese.
 
-**Bevorzugt wird** in dieser Reihenfolge, wer die Zeit selbst angeboten hat, gern an der Station ist oder einen passenden Tag hat, oder dort schon eingesetzt war. Ein passender Tag zählt so viel wie „Gern“, ein „Bitte nicht“ für die Station geht aber vor. Bei gleicher Eignung kommt zuerst dran, wer bei dieser Veranstaltung weniger Schichten hat. Wer „Bitte nicht“ angegeben hat, wird nur vorgeschlagen, wenn sonst niemand bleibt. Eine Höchstzahl an Schichten gibt es nicht.
+**Bevorzugt wird** in dieser Reihenfolge, wer die Zeit selbst angeboten hat, gern an der Station ist oder einen passenden Tag hat, oder dort schon eingesetzt war. Ein passender Tag zählt so viel wie „Gern“, ein „Bitte nicht“ für die Station geht aber vor. Bei gleicher Eignung kommt zuerst dran, wer bei dieser Veranstaltung weniger Schichten hat. Wer „Bitte nicht“ angegeben hat, wird nur vorgeschlagen, wenn sonst niemand bleibt. Besetzte Plätze gehen vor Wünschen: Bliebe sonst ein Platz leer, teilt der Vorschlag jemanden auch an einer weniger passenden Station ein. Eine Höchstzahl an Schichten gibt es nicht.
 
 Ausgenommen sind Plätze mit offener Anfrage und die Bereiche „Allgemeiner Aufbau“ und „Allgemeiner Abbau“, die für die Selbstanmeldung gedacht sind. Der Vorschlag entsteht auf deinem Server nach festen Regeln, ohne KI und ohne Daten nach außen zu geben.
 
