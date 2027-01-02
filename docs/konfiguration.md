@@ -69,6 +69,8 @@ Für die Selbstanmeldung muss das Konto mit einem Eintrag im Helfer-Pool verknü
 
 **Was sehen Helfer im Schichtplan?** Freie Plätze und die eigenen Schichten. Plätze anderer erscheinen nur als „Belegt“, ohne Namen und ohne Unterschied zwischen angefragt und zugesagt, auch im PDF. Der öffentliche Link aus der Freigabe und der Schichtplan im Anhang der Infomail enthalten dagegen alle Namen.
 
+**Was zeigt die Glocke?** Unter *Zu erledigen* stehen offene Anfragen, bis jemand sie beantwortet: für die Planung die Anfragen von Helfern, für Helfer die Anfragen der Planung. Unter *Neuigkeiten* stehen Zusagen, Ablehnungen und Absagen der letzten 90 Tage. Die Planungsmeldungen sehen alle, die den Schichtplan bearbeiten dürfen, nicht nur, wer die Veranstaltung angelegt hat. E-Mails werden unabhängig davon verschickt.
+
 ## Stationen und Helferprofile
 
 Mit diesen Angaben findest du schneller die passende Person für eine Schicht. Sie sind freiwillig, ohne sie funktioniert die Planung wie gewohnt.

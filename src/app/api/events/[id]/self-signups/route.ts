@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
 import { isShiftOpenForSelfSignup } from "@/lib/self-signup-policy";
+import { notifyVolunteer } from "@/lib/notifications";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
 import { mailHelperRejected, mailPlannerRequested } from "@/lib/shift-mails";
 import { shiftTimesOverlap } from "@/lib/shift-time-overlap";
@@ -183,13 +184,12 @@ export async function PATCH(req: Request, props: Params) {
 
   let mailFailed = false;
   for (const group of Array.from(decided.values())) {
+    const { volunteer } = group[0];
+    const shifts = group.map((r) => slotDetails(r.shiftSlot));
+    await notifyVolunteer(volunteer, event.id, approve ? "SHIFT_CONFIRMED" : "SHIFT_REJECTED", shifts);
     const sent = approve
       ? await sendShiftConfirmation(group.map((r) => r.shiftSlotId))
-      : await mailHelperRejected(
-          group[0].volunteer,
-          event,
-          group.map((r) => slotDetails(r.shiftSlot)),
-        );
+      : await mailHelperRejected(volunteer, event, shifts);
     if (!sent) mailFailed = true;
   }
 

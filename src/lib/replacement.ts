@@ -1,6 +1,7 @@
 import { CompetingInviteStatus, EventLifecycleStatus, OfferBundleStatus, ReplacementMode } from "@prisma/client";
 import { after } from "next/server";
 import { resolveSmtpConfig } from "@/lib/mail";
+import { notifyHelperDeclined } from "@/lib/notifications";
 import { applyPlan, suggestPlan, type PlanChoice } from "@/lib/plan-suggest";
 import { prisma } from "@/lib/prisma";
 import { mailPlannerDeclined, type Replacement } from "@/lib/shift-mails";
@@ -19,6 +20,7 @@ type DeclinedSlot = Parameters<typeof slotDetails>[0] & {
  */
 export function handleDecline(eventId: string, volunteerName: string, slots: DeclinedSlot[]) {
   after(async () => {
+    await notifyHelperDeclined(eventId, volunteerName, slots.map(slotDetails));
     const replacements = await replaceDeclined(eventId, slots).catch((e) => {
       console.error("[nachruecken]", e);
       return [];

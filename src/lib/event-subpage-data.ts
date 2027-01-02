@@ -156,6 +156,7 @@ export async function loadEventSubpageContext(eventId: string): Promise<EventSub
           const d = slotDetails(s.shiftSlot);
           return {
             id: s.id,
+            shiftSlotId: s.shiftSlotId,
             volunteerId: s.volunteerId,
             volunteerName: s.volunteer.fullName,
             volunteerEmail: s.volunteer.email,

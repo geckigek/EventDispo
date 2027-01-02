@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import { AssignmentStatus, CompetingInviteStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { notifyVolunteer } from "@/lib/notifications";
 import { isPastDay } from "@/lib/shift-confirmation";
 import { mailHelperShiftsDropped } from "@/lib/shift-mails";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
@@ -129,7 +130,7 @@ export function addUtcDays(date: Date, days: number): Date {
 }
 
 type DroppedSlot = {
-  volunteer: { id: string; fullName: string; email: string };
+  volunteer: { id: string; userId: string | null; fullName: string; email: string };
   /** Die Person weiß von der Schicht (angefragt, selbst angemeldet oder zugesagt). */
   informed: boolean;
   slot: Parameters<typeof slotDetails>[0];
@@ -188,6 +189,7 @@ export async function saveEventStructure(
   let mailFailed = false;
   for (const list of Array.from(byVolunteer.values())) {
     const slots = list.map((d) => d.slot).sort(compareSlotsByTime);
+    await notifyVolunteer(list[0].volunteer, event.id, "SHIFT_DROPPED", slots.map(slotDetails));
     if (!(await mailHelperShiftsDropped(list[0].volunteer, event, slots.map(slotDetails)))) mailFailed = true;
   }
   return { status: "saved", mailFailed };

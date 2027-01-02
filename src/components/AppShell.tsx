@@ -5,9 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { BrandingLogo } from "@/components/BrandingLogo";
 import { Icon, type IconName } from "@/components/Icon";
+import { NotificationBell, NotificationPanel, useNotifications } from "@/components/Notifications";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
-type Me = { id: string; email: string; name: string; role: string; permissions?: string[] } | null;
+type Me = { id: string; email: string; name: string; role: string; permissions?: string[]; hasVolunteer?: boolean } | null;
 type NavItem = { href: string; label: string; icon: IconName; exact?: boolean };
 
 const ADMIN_ITEMS: NavItem[] = [
@@ -36,6 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Me | "loading">("loading");
   const [version, setVersion] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
 
   const load = useCallback(async () => {
     const r = await fetch("/api/auth/me", { credentials: "include" });
@@ -66,6 +68,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const me = user === "loading" ? null : user;
+  const { list: notifications, markRead } = useNotifications(me !== null && !isPublicPath(pathname), pathname);
+  const closeBell = useCallback(() => setBellOpen(false), []);
+
+  function toggleBell() {
+    setMenuOpen(false);
+    setBellOpen(!bellOpen);
+    if (!bellOpen && notifications?.news.some((n) => !n.read)) void markRead();
+  }
+  const bell = me && (
+    <NotificationBell unread={notifications?.unread ?? 0} open={bellOpen} onClick={toggleBell} className={iconBtn} />
+  );
 
   // Die Login-Seite bringt ihr eigenes Vollbild-Layout mit.
   if (pathname === "/login") return <>{children}</>;
@@ -100,6 +113,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mainItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: "home" },
     { href: "/events", label: "Veranstaltungen", icon: "calendar" },
+    ...(me?.role === "HELPER" || me?.hasVolunteer
+      ? [{ href: "/meine-schichten", label: "Meine Schichten", icon: "clock" } as NavItem]
+      : []),
     ...(me?.permissions?.includes("VOLUNTEERS_POOL_VIEW")
       ? [{ href: "/volunteers", label: "Helfer", icon: "users" } as NavItem]
       : []),
@@ -130,17 +146,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen lg:pl-60">
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-sidebar px-4 text-white lg:hidden">
         <BrandingLogo href="/dashboard" />
-        <button
-          type="button"
-          className={`p-2 ${iconBtn}`}
-          aria-label="Menü öffnen"
-          aria-expanded={menuOpen}
-          aria-controls="app-sidebar"
-          onClick={() => setMenuOpen(true)}
-        >
-          <Icon name="menu" className="h-6 w-6" />
-        </button>
+        <div className="flex items-center gap-1">
+          {bell}
+          <button
+            type="button"
+            className={`p-2 ${iconBtn}`}
+            aria-label="Menü öffnen"
+            aria-expanded={menuOpen}
+            aria-controls="app-sidebar"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Icon name="menu" className="h-6 w-6" />
+          </button>
+        </div>
       </header>
+
+      {bellOpen && <NotificationPanel list={notifications} onClose={closeBell} />}
 
       {menuOpen && (
         <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setMenuOpen(false)} aria-hidden />
@@ -154,6 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <div className="flex h-16 shrink-0 items-center justify-between px-5">
           <BrandingLogo href="/dashboard" />
+          <div className="-mr-2 hidden lg:block">{bell}</div>
           <button
             type="button"
             className={`-mr-2 p-2 lg:hidden ${iconBtn}`}
