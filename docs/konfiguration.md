@@ -200,7 +200,7 @@ helfer:
 - **Zugeordnet wird über die E-Mail-Adresse.** Gibt es sie schon, wird der Eintrag geändert, sonst neu angelegt. Gelöscht wird beim Import niemand.
 - **Nachname und E-Mail sind Pflicht.** Fehlt ein anderes Feld, bleibt die bisherige Angabe stehen. Mit `null` oder `[]` löschst du sie.
 - **alter** ist „Unter 16“, „16 oder 17“, „Ab 18“ oder `null` für nicht bekannt.
-- **gern** und **bitte_nicht** enthalten Namen aus dem Stationskatalog. Unbekannte Stationen werden gemeldet und ausgelassen. Lege sie bei einem Umzug vorher an.
+- **gern** und **bitte_nicht** enthalten Namen aus dem Stationskatalog. Fehlen dort Stationen, fragt dich die Vorschau, welche davon mit angelegt werden sollen. Dafür brauchst du das Recht „Veranstaltungen anlegen“. Wünsche zu den übrigen Stationen werden ausgelassen. Altersgrenzen und Stations-Tags stehen nicht in der Datei, trag sie danach unter *Veranstaltungen → Stationen* ein.
 - Ist ein Eintrag mit einem Benutzerkonto verknüpft, ändern sich Name und Telefonnummer auch dort. Passwörter, Rollen und bisherige Einsätze stehen nicht in der Datei.
 
 Exportieren kann, wer den Helfer-Pool einsehen darf. Der Import braucht das Recht „Helfer importieren“, für Profile zusätzlich „Helfer-Pool bearbeiten“. Beides steht im Protokoll.

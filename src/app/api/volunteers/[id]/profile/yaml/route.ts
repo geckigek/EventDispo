@@ -37,7 +37,7 @@ export async function POST(req: Request, props: Params) {
     const profile = resolver.resolve(person.profile);
     return NextResponse.json({
       profile,
-      unknownStations: resolver.unknownStations(),
+      unknownStations: resolver.unknownStations,
       otherPerson:
         person.email === volunteer.email
           ? null

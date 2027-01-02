@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { byName, joinName, userNameData, volunteerNameData } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { mergeWishes } from "@/lib/station-wishes";
-import { stationKey, stationsByName } from "@/lib/stations";
+import { newStationData, stationKey, stationsByName } from "@/lib/stations";
 import { listTags } from "@/lib/tag-list";
 import { nameKey, uniqueTags } from "@/lib/tags";
 import { autoLinkByEmail } from "@/lib/volunteer-link";
@@ -53,18 +53,16 @@ export async function exportVolunteers(ids: string[] | undefined, withProfile: b
 
 /** Ersetzt Stationsnamen durch IDs und übernimmt die bisherige Schreibweise der Tags. */
 export async function createProfileResolver(profiles: YamlProfile[]) {
-  const [stations, known] = await Promise.all([
-    stationsByName(profiles.flatMap((p) => [...(p.likes ?? []), ...(p.dislikes ?? [])])),
-    listTags(),
-  ]);
+  const names = profiles.flatMap((p) => [...(p.likes ?? []), ...(p.dislikes ?? [])]);
+  const [stations, known] = await Promise.all([stationsByName(names), listTags()]);
   const spelling = new Map(uniqueTags([...known, ...profiles.flatMap((p) => p.tags ?? [])]).map((t) => [nameKey(t), t]));
-  const unknown = new Map<string, string>();
-  const ids = (names: string[] | undefined) =>
-    names?.flatMap((name) => {
-      const id = stations.get(stationKey(name))?.id;
-      if (!id) unknown.set(stationKey(name), name);
-      return id ? [id] : [];
-    });
+  const stationIds = new Map(Array.from(stations, ([key, s]) => [key, s.id]));
+  const missing = new Map<string, string>();
+  for (const name of names) {
+    const key = stationKey(name);
+    if (!stationIds.has(key) && !missing.has(key)) missing.set(key, name);
+  }
+  const ids = (list: string[] | undefined) => list?.flatMap((name) => stationIds.get(stationKey(name)) ?? []);
   return {
     resolve: (p: YamlProfile) => ({
       age: p.age,
@@ -72,8 +70,9 @@ export async function createProfileResolver(profiles: YamlProfile[]) {
       likes: ids(p.likes),
       dislikes: ids(p.dislikes),
     }),
-    /** Namen, die im Stationskatalog fehlen; erst nach resolve() vollständig */
-    unknownStations: () => Array.from(unknown.values()).sort((a, b) => a.localeCompare(b, "de")),
+    /** Namen, die im Stationskatalog fehlen */
+    unknownStations: Array.from(missing.values()).sort((a, b) => a.localeCompare(b, "de")),
+    addStation: (name: string, id: string) => void stationIds.set(stationKey(name), id),
   };
 }
 
@@ -82,24 +81,40 @@ export type ImportReport = {
   updated: { name: string; fields: string[] }[];
   unchanged: number;
   problems: YamlProblem[];
+  /** Fehlen im Stationskatalog, auch wenn sie mit angelegt werden */
   unknownStations: string[];
+  createdStations: string[];
   /** Neu mit einem Benutzerkonto verknüpft */
   linked: number;
 };
 
 const sameTags = (a: string[], b: string[]) => a.length === b.length && a.every((t, i) => t === b[i]);
 
-/** Gleicht den Pool mit den Einträgen ab, zugeordnet über die E-Mail. Ohne save wird nur berechnet, was sich ändert. */
+/**
+ * Gleicht den Pool mit den Einträgen ab, zugeordnet über die E-Mail. Ohne save wird nur berechnet, was sich ändert.
+ * newStations sind die fehlenden Stationen, die mit in den Katalog kommen. Wünsche zu den übrigen entfallen.
+ */
 export async function importVolunteers(
   people: YamlPerson[],
   problems: YamlProblem[],
-  save: boolean,
+  { save, newStations }: { save: boolean; newStations: string[] | "all" },
 ): Promise<ImportReport> {
   const resolver = await createProfileResolver(people.flatMap((p) => p.profile ?? []));
-  const report: ImportReport = { created: [], updated: [], unchanged: 0, problems, unknownStations: [], linked: 0 };
+  const { unknownStations } = resolver;
+  const wanted = newStations === "all" ? null : new Set(newStations.map(stationKey));
+  const createdStations = unknownStations.filter((name) => !wanted || wanted.has(stationKey(name)));
+  const report: ImportReport = { created: [], updated: [], unchanged: 0, problems, unknownStations, createdStations, linked: 0 };
 
   await prisma.$transaction(
     async (tx) => {
+      for (const name of createdStations) {
+        // In der Vorschau steht der Name für die ID, die es noch nicht gibt.
+        const station = save
+          ? await tx.station.create({ data: newStationData(name, null), select: { id: true } })
+          : { id: `neu:${stationKey(name)}` };
+        resolver.addStation(name, station.id);
+      }
+
       const rows = await tx.volunteer.findMany({
         where: { email: { in: people.map((p) => p.email) } },
         select: personSelect,
@@ -164,6 +179,5 @@ export async function importVolunteers(
     },
     { timeout: 60_000 },
   );
-  report.unknownStations = resolver.unknownStations();
   return report;
 }

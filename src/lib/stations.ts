@@ -62,6 +62,13 @@ export async function listUnassignedNames(): Promise<UnassignedName[]> {
   return Array.from(found.values()).sort((a, b) => a.label.localeCompare(b.label, "de"));
 }
 
+/** Neue Katalogstation, die auch in Schichtplänen unter ihrem Namen gefunden wird */
+export const newStationData = (name: string, minAge: number | null) => ({
+  name,
+  minAge,
+  names: { create: { key: stationKey(name), label: name } },
+});
+
 /** Eindeutigkeit verletzt: Station oder Name ist schon vergeben. */
 export function isDuplicate(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";

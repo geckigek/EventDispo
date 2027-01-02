@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Modal } from "@/components/Modal";
 import { mutedText, warnBox } from "@/components/structure/styles";
 import type { ImportReport } from "@/lib/volunteer-transfer";
 import { downloadYaml } from "./download-yaml";
+
+type CheckedReport = ImportReport & { canCreateStations: boolean };
 
 const people = (n: number) => (n === 1 ? "1 Person" : `${n} Personen`);
 
@@ -23,7 +25,7 @@ export function YamlTransfer({
   const [profile, setProfile] = useState(true);
   const [pending, setPending] = useState<"export" | "check" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [check, setCheck] = useState<{ file: File; report: ImportReport } | null>(null);
+  const [check, setCheck] = useState<{ file: File; firstReport: CheckedReport } | null>(null);
 
   async function download() {
     setPending("export");
@@ -36,9 +38,9 @@ export function YamlTransfer({
   async function checkFile(file: File) {
     setPending("check");
     setError(null);
-    const { report, error } = await upload(file, false);
+    const { report, error } = await upload(file, { stations: "all" });
     setPending(null);
-    if (report) setCheck({ file, report });
+    if (report) setCheck({ file, firstReport: report });
     else setError(error);
   }
 
@@ -101,10 +103,16 @@ export function YamlTransfer({
   );
 }
 
-async function upload(file: File, save: boolean): Promise<{ report: ImportReport | null; error: string }> {
+/** stations: fehlende Stationen, die mit in den Katalog kommen */
+async function upload(
+  file: File,
+  { stations, save }: { stations: string[] | "all"; save?: boolean },
+): Promise<{ report: CheckedReport | null; error: string }> {
   const form = new FormData();
   form.set("file", file);
   if (save) form.set("save", "1");
+  if (stations === "all") form.set("allStations", "1");
+  else stations.forEach((s) => form.append("station", s));
   const r = await fetch("/api/volunteers/import-yaml", { method: "POST", body: form }).catch(() => null);
   const data = await r?.json().catch(() => null);
   return { report: r?.ok ? data : null, error: data?.error ?? "Der Import ist fehlgeschlagen." };
@@ -112,29 +120,49 @@ async function upload(file: File, save: boolean): Promise<{ report: ImportReport
 
 function ImportDialog({
   file,
-  report,
+  firstReport,
   onClose,
   onImported,
 }: {
   file: File;
-  report: ImportReport;
+  firstReport: CheckedReport;
   onClose: () => void;
   onImported: (message: string) => void;
 }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { created, updated, unchanged, problems, unknownStations } = report;
+  const [report, setReport] = useState(firstReport);
+  const [stations, setStations] = useState(firstReport.createdStations);
+  /** Die Vorschau passt noch nicht zur Auswahl der Stationen. */
+  const [outdated, setOutdated] = useState(false);
+  const latest = useRef(0);
+  const { created, updated, unchanged, problems } = report;
+  const { unknownStations, canCreateStations } = firstReport;
   const changes = created.length + updated.length;
+
+  async function chooseStations(next: string[]) {
+    const request = ++latest.current;
+    setStations(next);
+    setOutdated(true);
+    setError(null);
+    const result = await upload(file, { stations: next });
+    if (request !== latest.current) return;
+    if (!result.report) return setError(result.error);
+    setReport(result.report);
+    setOutdated(false);
+  }
 
   async function save() {
     setPending(true);
     setError(null);
-    const result = await upload(file, true);
+    const result = await upload(file, { stations, save: true });
     setPending(false);
     if (!result.report) return setError(result.error);
-    const { created, updated, linked } = result.report;
+    const { created, updated, linked, createdStations } = result.report;
     onImported(
       `Import abgeschlossen: ${created.length} neu, ${updated.length} geändert.${
+        createdStations.length ? ` Stationen angelegt: ${createdStations.length}.` : ""
+      }${
         linked ? ` Mit einem Benutzerkonto verknüpft: ${linked}.` : ""
       }`,
     );
@@ -157,7 +185,49 @@ function ImportDialog({
           </ul>
         </div>
       )}
-      {unknownStations.length > 0 && (
+      {unknownStations.length > 0 && canCreateStations && (
+        <fieldset className={warnBox}>
+          <legend className="sr-only">Fehlende Stationen anlegen</legend>
+          <p className="font-semibold">
+            {unknownStations.length === 1
+              ? "Diese Station aus den Profilen fehlt im Katalog. Mit anlegen?"
+              : "Diese Stationen aus den Profilen fehlen im Katalog. Mit anlegen?"}
+          </p>
+          <ul className="mt-2 space-y-1 break-words">
+            {unknownStations.map((name) => (
+              <li key={name}>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-1 shrink-0"
+                    disabled={pending}
+                    checked={stations.includes(name)}
+                    onChange={(e) =>
+                      void chooseStations(e.target.checked ? [...stations, name] : stations.filter((s) => s !== name))
+                    }
+                  />
+                  <span className="min-w-0">{name}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {unknownStations.length > 1 && (
+            <button
+              type="button"
+              className="mt-2 font-medium underline"
+              disabled={pending}
+              onClick={() => void chooseStations(stations.length ? [] : unknownStations)}
+            >
+              {stations.length ? "Keine anlegen" : "Alle anlegen"}
+            </button>
+          )}
+          <p className="mt-2">
+            Wünsche zu nicht angelegten Stationen werden ausgelassen. Altersgrenzen und Tags ergänzt du danach unter
+            Veranstaltungen → Stationen.
+          </p>
+        </fieldset>
+      )}
+      {unknownStations.length > 0 && !canCreateStations && (
         <p className={`${warnBox} break-words`}>
           Diese Stationen fehlen im Katalog, Wünsche dazu werden nicht übernommen: {unknownStations.join(", ")}
         </p>
@@ -190,7 +260,7 @@ function ImportDialog({
           {changes ? "Abbrechen" : "Schließen"}
         </button>
         {changes > 0 && (
-          <button type="button" className="btn-primary h-10" disabled={pending} onClick={() => void save()}>
+          <button type="button" className="btn-primary h-10" disabled={pending || outdated} onClick={() => void save()}>
             {pending ? "Wird importiert…" : `${people(changes)} importieren`}
           </button>
         )}

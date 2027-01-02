@@ -4,7 +4,7 @@ import { logActivity } from "@/lib/activity-log";
 import { minAgeSchema } from "@/lib/age";
 import { requireEventCreator } from "@/lib/event-templates";
 import { prisma } from "@/lib/prisma";
-import { isDuplicate, listStations, listUnassignedNames, stationKey } from "@/lib/stations";
+import { isDuplicate, listStations, listUnassignedNames, newStationData } from "@/lib/stations";
 
 export async function GET() {
   const auth = await requireEventCreator();
@@ -22,9 +22,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Bitte einen Namen angeben." }, { status: 400 });
   const { name, minAge } = parsed.data;
   try {
-    const station = await prisma.station.create({
-      data: { name, minAge, names: { create: { key: stationKey(name), label: name } } },
-    });
+    const station = await prisma.station.create({ data: newStationData(name, minAge) });
     await logActivity({ action: "catalog.station_saved", details: `„${name}“ angelegt` });
     return NextResponse.json({ id: station.id }, { status: 201 });
   } catch (e) {
