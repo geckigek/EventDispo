@@ -53,7 +53,7 @@ jobs:
           ADMIN_PASSWORD: ci-test-passwort
         run: |
           . .github/scripts/fehler-melden.sh
-          docker compose -f docker-compose.prod.yml up -d
+          bash .github/scripts/starten.sh
           bash .github/scripts/warten.sh http://localhost:3000/login
           curl -fsS http://localhost:3000/api/auth/login -H 'Content-Type: application/json' \
             -d '{"email":"ci@example.com","password":"ci-test-passwort"}'
@@ -69,7 +69,7 @@ jobs:
           DOMAIN: localhost
         run: |
           . .github/scripts/fehler-melden.sh
-          docker compose -f docker-compose.prod.yml up -d
+          bash .github/scripts/starten.sh
           bash .github/scripts/warten.sh https://localhost/login
           curl -kfsS -c cookies.txt -o /dev/null https://localhost/api/auth/login -H 'Content-Type: application/json' \
             -d '{"email":"ci@example.com","password":"ci-test-passwort"}'
