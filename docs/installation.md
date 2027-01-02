@@ -140,7 +140,7 @@ Danach kann die Planung beginnen:
 
 1. Unter *Helfer* Personen eintragen oder [aus Excel importieren](konfiguration.md#helfer-aus-excel-importieren).
 2. Unter *Veranstaltungen* eine Veranstaltung anlegen und unter *Einstellungen* Bereiche, Stationen und Schichten festlegen.
-3. Im *Schichtplan* Personen zuweisen und Anfragen senden.
+3. Im *Schichtplan* Personen zuweisen und die [Anfragen verschicken](konfiguration.md#anfragen-verschicken).
 4. Unter *Freigabe & Infomail* den fertigen Plan freigeben und die [Infomail](konfiguration.md#infomail-an-alle-eingeteilten) verschicken.
 
 ## Test auf dem eigenen Rechner

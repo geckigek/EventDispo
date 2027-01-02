@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { AssignmentStatus, DayDispositionKind, ShiftKind } from "@prisma/client";
 import { ConfirmShiftDialog } from "@/components/ConfirmShiftDialog";
+import { OpenRequestsDialog } from "@/components/OpenRequestsDialog";
 import { PlanSuggestionDialog } from "@/components/PlanSuggestionDialog";
 import { ScheduleAreas } from "@/components/ScheduleAreas";
 import { sendWithAgeConfirm } from "@/lib/age-confirm";
@@ -631,6 +632,7 @@ export function DispoBoard({
   const [assignSearch, setAssignSearch] = useState("");
   const [confirming, setConfirming] = useState<{ slotId: string; volunteer: Volunteer; shift: string } | null>(null);
   const [suggesting, setSuggesting] = useState<"rules" | "proposal" | null>(null);
+  const [requesting, setRequesting] = useState(false);
   const [proposal, setProposal] = useState<Omit<ProposalInfo, "createdAt"> | null>(null);
   const [planMsg, setPlanMsg] = useState<string | null>(null);
 
@@ -703,6 +705,12 @@ export function DispoBoard({
   const hasFreeSlots = visibleAreas.some((a) =>
     a.tasks.some((t) => t.shifts.some((s) => s.slots.some((slot) => !slot.isClosed && !slot.assignment?.volunteerId))),
   );
+
+  const notAsked = new Set(
+    visibleAreas
+      .flatMap((a) => a.tasks.flatMap((t) => t.shifts.flatMap((s) => s.slots.map((slot) => slot.assignment))))
+      .flatMap((a) => (a?.volunteerId && a.status === AssignmentStatus.DRAFT && !a.inviteSentAt ? [a.volunteerId] : [])),
+  ).size;
 
   const closePicker = useCallback(() => {
     setPickerSlotId(null);
@@ -874,6 +882,22 @@ export function DispoBoard({
           }}
         />
       )}
+      {requesting && (
+        <OpenRequestsDialog
+          eventId={eventId}
+          eventDayId={eventDayId}
+          areaId={areaIdFilter || null}
+          onClose={() => {
+            setRequesting(false);
+            void load();
+          }}
+          onSent={(message) => {
+            setRequesting(false);
+            setPlanMsg(message);
+            void load();
+          }}
+        />
+      )}
       <AssignPickerPopover
         key={pickerSlotId}
         open={pickerSlotId != null}
@@ -903,6 +927,23 @@ export function DispoBoard({
           </button>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             Sucht passende Personen für die freien Plätze. Du entscheidest, was übernommen wird.
+          </p>
+        </div>
+      )}
+      {canWrite && !isPast && notAsked > 0 && (
+        <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <button
+            type="button"
+            className="btn-secondary h-10"
+            onClick={() => {
+              setPlanMsg(null);
+              setRequesting(true);
+            }}
+          >
+            Alle Anfragen verschicken
+          </button>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {notAsked === 1 ? "1 Person ist" : `${notAsked} Personen sind`} eingeteilt, aber noch nicht angefragt.
           </p>
         </div>
       )}

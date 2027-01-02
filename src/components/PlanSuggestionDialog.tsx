@@ -95,7 +95,7 @@ export function PlanSuggestionDialog({
     onSaved(
       [
         saved === 1 ? "1 Platz ist besetzt." : `${saved} Plätze sind besetzt.`,
-        saved > 0 ? "Es wurde noch niemand angefragt. Das machst du mit „Anfrage senden“ im Schichtplan." : "",
+        saved > 0 ? "Es wurde noch niemand angefragt. Das machst du mit „Alle Anfragen verschicken“ oder einzeln am Platz." : "",
         skipped > 0
           ? `${skipped === 1 ? "1 Einteilung wurde" : `${skipped} Einteilungen wurden`} ausgelassen, weil sich der Plan inzwischen geändert hat.`
           : "",

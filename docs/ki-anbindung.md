@@ -11,8 +11,11 @@
 | Passende Personen finden | je Schicht, mit Wünschen, Tags und Erfahrung |
 | Plan berechnen | dieselben Regeln wie [„Plan vorschlagen“](konfiguration.md#plan-vorschlagen-lassen) |
 | Vorschlag ablegen | wartet im Schichtplan auf deine Prüfung |
+| Vorschlag ansehen | zeigt den abgelegten Vorschlag im Chat und was daran nicht mehr passt |
+| Vorschlag übernehmen | nur [mit Erlaubnis](#übernehmen-und-verschicken-erlauben), trägt die Personen ein, ohne E-Mail |
+| Offene Anfragen auflisten und verschicken | nur [mit Erlaubnis](#übernehmen-und-verschicken-erlauben), schickt echte E-Mails |
 
-Den Schichtplan ändern, Anfragen verschicken, Helfer bearbeiten oder Einstellungen ändern kann sie nicht, dafür gibt es keine Funktion. Vorschläge, die gegen Altersgrenze, Zeiten oder Absagen verstoßen, nimmt EventDispo nicht an.
+Einzelne Einteilungen ändern, Helfer bearbeiten oder Einstellungen ändern kann sie nicht, dafür gibt es keine Funktion. Vorschläge, die gegen Altersgrenze, Zeiten oder Absagen verstoßen, nimmt EventDispo nicht an.
 
 ## Datenschutz
 
@@ -73,7 +76,21 @@ Kleine Modelle verlieren bei großen Plänen leicht den Überblick. Lass sie Tag
 
 ## Vorschlag prüfen
 
-Ein abgelegter Vorschlag erscheint über dem Schichtplan des jeweiligen Tages. Mit „Prüfen“ öffnest du ihn, kannst Personen austauschen und übernimmst ihn in den Plan. Erst danach schickst du die Anfragen wie gewohnt selbst ab. Legt die KI für denselben Tag einen neuen Vorschlag ab, ersetzt er den alten.
+Ein abgelegter Vorschlag erscheint über dem Schichtplan des jeweiligen Tages. Mit „Prüfen“ öffnest du ihn, kannst Personen austauschen und übernimmst ihn in den Plan. Danach verschickst du die [Anfragen](konfiguration.md#anfragen-verschicken). Legt die KI für denselben Tag einen neuen Vorschlag ab, ersetzt er den alten.
+
+## Übernehmen und Verschicken erlauben
+
+Ab Werk legt die KI nur Vorschläge ab. Ein Administrator kann ihr unter *Administration → KI-Anbindung* zwei Dinge zusätzlich erlauben, getrennt voneinander und für alle verbundenen Programme:
+
+- **Vorschläge in den Schichtplan übernehmen:** Die KI zeigt dir den Vorschlag und trägt ihn nach deiner Zustimmung ein. Wurde er seit dem Anzeigen ersetzt, bricht sie ab. Was inzwischen nicht mehr passt, lässt sie aus. E-Mails gehen dabei keine raus.
+- **Anfragen per E-Mail an Helfer verschicken:** Die KI ruft zuerst die Liste der offenen Anfragen ab. Verschickt wird nur genau diese Liste. Hat sich der Plan seitdem geändert, geht nichts raus, und sie muss neu nachsehen.
+
+Jede Übernahme und jede Anfrage steht mit dem Zusatz „über KI-Anbindung“ im Protokoll der Veranstaltung.
+
+> [!WARNING]
+> Verschickte E-Mails lassen sich nicht zurückholen. Ob du im Chat wirklich zugestimmt hast, kann EventDispo nicht prüfen. Lass deshalb im KI-Programm die Nachfrage vor dem Verschicken eingeschaltet, und gib diese Funktion dort nicht dauerhaft frei.
+
+Kennt dein Programm die neuen Funktionen noch nicht, trenne die Verbindung dort und richte sie neu ein oder starte das Programm neu.
 
 ## Zugriff beenden
 

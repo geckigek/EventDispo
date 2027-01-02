@@ -99,7 +99,7 @@ Altersstufe, Tags, Wünsche und Zeiten sehen nur Personen, die planen, nicht die
 
 ## Plan vorschlagen lassen
 
-Im Schichtplan sucht „Plan vorschlagen“ für die freien Plätze des gewählten Tages passende Personen aus dem Helfer-Pool. Hast du einen Bereich ausgewählt, gilt der Vorschlag nur für diesen. Du kannst jede Person im Vorschlag austauschen oder den Platz frei lassen. Erst mit „In den Plan übernehmen“ wird gespeichert, und auch dann geht noch keine E-Mail raus: Die Anfragen schickst du selbst ab.
+Im Schichtplan sucht „Plan vorschlagen“ für die freien Plätze des gewählten Tages passende Personen aus dem Helfer-Pool. Hast du einen Bereich ausgewählt, gilt der Vorschlag nur für diesen. Du kannst jede Person im Vorschlag austauschen oder den Platz frei lassen. Erst mit „In den Plan übernehmen“ wird gespeichert, und auch dann geht noch keine E-Mail raus: Die [Anfragen](#anfragen-verschicken) schickst du selbst ab.
 
 **Nicht vorgeschlagen wird**, wer
 
@@ -110,6 +110,14 @@ Im Schichtplan sucht „Plan vorschlagen“ für die freien Plätze des gewählt
 **Bevorzugt wird** in dieser Reihenfolge, wer die Zeit selbst angeboten hat, gern an der Station ist oder einen passenden Tag hat, oder dort schon eingesetzt war. Ein passender Tag zählt so viel wie „Gern“, ein „Bitte nicht“ für die Station geht aber vor. Bei gleicher Eignung kommt zuerst dran, wer bei dieser Veranstaltung weniger Schichten hat. Wer „Bitte nicht“ angegeben hat, wird nur vorgeschlagen, wenn sonst niemand bleibt. Besetzte Plätze gehen vor Wünschen: Bliebe sonst ein Platz leer, teilt der Vorschlag jemanden auch an einer weniger passenden Station ein. Eine Höchstzahl an Schichten gibt es nicht.
 
 Ausgenommen sind Plätze mit offener Anfrage und die Bereiche „Allgemeiner Aufbau“ und „Allgemeiner Abbau“, die für die Selbstanmeldung gedacht sind. Der Vorschlag entsteht auf deinem Server nach festen Regeln, ohne KI und ohne Daten nach außen zu geben.
+
+## Anfragen verschicken
+
+Sind Personen eingeteilt, aber noch nicht angefragt, steht über dem Schichtplan **„Alle Anfragen verschicken“**. Du siehst zuerst, wer für welche Schichten angefragt wird, und bestätigst dann. Hast du einen Bereich ausgewählt, betrifft es nur die dort Eingeteilten.
+
+Jede Person bekommt eine einzige E-Mail mit allen Schichten, für die sie bei dieser Veranstaltung noch nicht angefragt ist, auch an anderen Tagen. Einzelne Personen fragst du mit „Anfrage senden“ direkt am Platz an.
+
+Kann eine E-Mail nicht verschickt werden, nennt EventDispo die Person, und ihr Platz bleibt als nicht angefragt stehen. Nach drei Fehlern hintereinander bricht der Versand ab, weil dann meist der Mailserver das Problem ist.
 
 ## Nachrücken nach einer Absage
 

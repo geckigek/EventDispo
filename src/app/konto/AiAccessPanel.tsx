@@ -53,8 +53,8 @@ export function AiAccessPanel({ url, rows }: { url: string; rows: AccessRow[] })
           KI-Programme
         </h2>
         <p className={`mt-1 ${mutedText}`}>
-          Verbinde Claude, ChatGPT oder eine lokale KI. Sie liest deine Schichtpläne und legt Vorschläge ab, die du im
-          Schichtplan prüfst und übernimmst.
+          Verbinde Claude, ChatGPT oder eine lokale KI. Sie liest deine Schichtpläne und legt Vorschläge ab. Übernehmen und
+          Anfragen verschicken kann sie nur, wenn ein Administrator es erlaubt.
         </p>
       </div>
       <div className="text-sm">

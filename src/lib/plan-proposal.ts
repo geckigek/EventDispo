@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import { findPlanProblems, type PlanChoice } from "@/lib/plan-suggest";
+import { logActivity } from "@/lib/activity-log";
+import { applyPlan, findPlanProblems, type PlanChoice } from "@/lib/plan-suggest";
 import { prisma } from "@/lib/prisma";
 
 export const planChoicesSchema = z
@@ -39,6 +40,32 @@ export async function saveProposal(
   const data = { id: randomUUID(), source, note, choices, createdAt: new Date() };
   await prisma.planProposal.upsert({ where: { eventDayId }, create: { eventDayId, ...data }, update: data });
   return [];
+}
+
+/**
+ * Trägt die freigegebenen Einteilungen ein, ohne E-Mails zu verschicken, und hält sie im Protokoll fest.
+ * Stammen sie aus dem Vorschlag einer KI, ist er damit erledigt. Gibt die Zahl der besetzten Plätze zurück.
+ */
+export async function acceptPlan(
+  eventId: string,
+  eventDayId: string,
+  choices: PlanChoice[],
+  proposalId?: string,
+  actor?: Parameters<typeof logActivity>[0]["actor"],
+): Promise<number> {
+  const entered = await applyPlan(eventId, eventDayId, choices);
+  for (const { slotId, volunteerId } of entered) {
+    await logActivity({
+      action: "shift.assigned",
+      actor,
+      eventId,
+      personId: volunteerId,
+      slotIds: [slotId],
+      details: proposalId ? "Aus dem Vorschlag einer KI" : "Aus „Plan vorschlagen“",
+    });
+  }
+  if (proposalId) await removeProposal(proposalId, eventDayId);
+  return entered.length;
 }
 
 /** Übernommen oder verworfen */

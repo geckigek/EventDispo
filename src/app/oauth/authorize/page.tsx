@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAppSession } from "@/lib/api-session";
 import { isAdminOrPlanner } from "@/lib/event-access";
-import { checkAuthorize, isMcpEnabled } from "@/lib/mcp-access";
+import { checkAuthorize, loadMcpSettings } from "@/lib/mcp-access";
 import { prisma } from "@/lib/prisma";
 import { ConsentForm } from "./ConsentForm";
 
@@ -21,7 +21,8 @@ export default async function AuthorizePage({ searchParams }: Props) {
   const params = Object.fromEntries(
     Object.entries(await searchParams).flatMap(([k, v]) => (typeof v === "string" ? [[k, v]] : [])),
   );
-  if (!(await isMcpEnabled())) {
+  const settings = await loadMcpSettings();
+  if (!settings.enabled) {
     return <Message title="KI-Anbindung ausgeschaltet" text="Ein Administrator kann sie unter Administration, KI-Anbindung einschalten." />;
   }
   const { user } = await getAppSession();
@@ -35,6 +36,7 @@ export default async function AuthorizePage({ searchParams }: Props) {
   return (
     <ConsentForm
       request={params}
+      settings={settings}
       clientName={request.clientName}
       target={new URL(request.redirectUri).host}
       account={`${account.name} (${account.email})`}

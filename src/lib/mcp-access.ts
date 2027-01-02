@@ -17,9 +17,19 @@ export function mcpUrl(): string {
   return `${appBaseUrl()}/mcp`;
 }
 
+export type McpSettings = { enabled: boolean; canApply: boolean; canSend: boolean };
+
+/** Was KI-Programme dürfen; legt ein Administrator fest. */
+export async function loadMcpSettings(): Promise<McpSettings> {
+  const row = await prisma.appSettings.findUnique({
+    where: { id: "default" },
+    select: { mcpEnabled: true, mcpCanApply: true, mcpCanSend: true },
+  });
+  return { enabled: !!row?.mcpEnabled, canApply: !!row?.mcpCanApply, canSend: !!row?.mcpCanSend };
+}
+
 export async function isMcpEnabled(): Promise<boolean> {
-  const row = await prisma.appSettings.findUnique({ where: { id: "default" }, select: { mcpEnabled: true } });
-  return row?.mcpEnabled ?? false;
+  return (await loadMcpSettings()).enabled;
 }
 
 /** Gespeichert wird nur der Hash, damit eine Datensicherung keine verwendbaren Zugänge enthält. */

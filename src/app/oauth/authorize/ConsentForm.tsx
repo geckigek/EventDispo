@@ -1,14 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import type { McpSettings } from "@/lib/mcp-access";
 
 export function ConsentForm({
   request,
+  settings,
   clientName,
   target,
   account,
 }: {
   request: Record<string, string>;
+  settings: McpSettings;
   clientName: string;
   target: string;
   account: string;
@@ -43,11 +46,14 @@ export function ConsentForm({
         <ul className="list-disc space-y-1 pl-5">
           <li>deine Veranstaltungen und Schichtpläne lesen, mit den Namen der Helfer</li>
           <li>sehen, wer für eine Schicht infrage kommt, samt Wünschen, Tags und Erfahrung</li>
-          <li>Vorschläge ablegen, die du selbst prüfst und übernimmst</li>
+          <li>Vorschläge ablegen{!settings.canApply && ", die du selbst prüfst und übernimmst"}</li>
+          {settings.canApply && <li>Vorschläge in den Schichtplan übernehmen</li>}
+          {settings.canSend && <li>Anfragen per E-Mail an eingeteilte Helfer verschicken</li>}
         </ul>
         <p>
-          Es bekommt keine E-Mail-Adressen und Telefonnummern und kann keine E-Mails verschicken. Alles, was es liest,
-          geht an den Anbieter der KI.
+          Es bekommt keine E-Mail-Adressen und Telefonnummern{!settings.canSend && " und kann keine E-Mails verschicken"}.
+          Alles, was es liest, geht an den Anbieter der KI. Was Programme dürfen, legt ein Administrator fest und kann es
+          später ändern.
         </p>
         <dl className="border-y border-slate-200 py-3 text-sm dark:border-slate-700">
           <dt className="text-slate-600">Dein Konto</dt>

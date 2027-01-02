@@ -3,30 +3,31 @@ import { de } from "date-fns/locale";
 import Link from "next/link";
 import { AiAccessList } from "@/components/AiAccessList";
 import { mutedText } from "@/components/structure/styles";
-import { isMcpEnabled, listAccesses, mcpUrl } from "@/lib/mcp-access";
+import { listAccesses, loadMcpSettings, mcpUrl } from "@/lib/mcp-access";
 import { prisma } from "@/lib/prisma";
 import { McpSwitch } from "./McpSwitch";
 
 const h2 = "text-lg font-semibold text-slate-900 dark:text-slate-100";
 
 export default async function AdminAiPage() {
-  const [enabled, accesses, calls] = await Promise.all([
-    isMcpEnabled(),
+  const [settings, accesses, calls] = await Promise.all([
+    loadMcpSettings(),
     listAccesses(),
     prisma.mcpCall.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { user: { select: { name: true } } } }),
   ]);
+  const { enabled } = settings;
   const url = mcpUrl();
   return (
     <div className="max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">KI-Anbindung</h1>
         <p className={`mt-2 ${mutedText}`}>
-          Claude, ChatGPT und lokale KI-Programme können über MCP Schichtpläne lesen und Vorschläge ablegen. Den Plan
-          ändern oder E-Mails verschicken können sie nicht.
+          Claude, ChatGPT und lokale KI-Programme können über MCP Schichtpläne lesen und Vorschläge ablegen. Ob sie
+          mehr dürfen, legst du hier fest.
         </p>
       </div>
       <section className="panel space-y-4">
-        <McpSwitch enabled={enabled} />
+        <McpSwitch settings={settings} />
         <div className={mutedText}>
           <p className="font-medium text-slate-900 dark:text-slate-100">Was das Programm erfährt</p>
           <p className="mt-1">

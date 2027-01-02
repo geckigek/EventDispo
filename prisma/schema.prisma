@@ -154,6 +154,10 @@ model AppSettings {
   smtpEncryption   String?
   /// Dürfen KI-Programme über /mcp zugreifen?
   mcpEnabled       Boolean  @default(false)
+  /// Dürfen sie Vorschläge in den Schichtplan übernehmen?
+  mcpCanApply      Boolean  @default(false)
+  /// Dürfen sie Anfragen per E-Mail verschicken?
+  mcpCanSend       Boolean  @default(false)
   updatedAt        DateTime @default(now()) @updatedAt
 }
 

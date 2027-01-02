@@ -31,7 +31,10 @@ export async function findUnsentShifts(eventId: string, volunteerId: string, slo
   return slots.sort(compareSlotsByTime);
 }
 
-/** Fragt die Person per E-Mail für diese Schichten an. Wirft einen Fehler, wenn der Versand scheitert. */
+/**
+ * Fragt die Person per E-Mail für diese Schichten an. Wirft einen Fehler, wenn der Versand scheitert
+ * oder dieselbe Anfrage gerade schon verschickt wird.
+ */
 export async function sendShiftRequest(
   volunteer: { id: string; fullName: string; email: string },
   eventName: string,
@@ -39,16 +42,25 @@ export async function sendShiftRequest(
 ): Promise<{ ok: boolean; skipped?: boolean }> {
   const expiresAt = addDays(new Date(), 14);
   const batchToken = newToken();
-  await prisma.$transaction(
-    slots.map(({ id: shiftSlotId }) => {
+  const inviteSentAt = new Date();
+  const own = {
+    shiftSlotId: { in: slots.map((s) => s.id) },
+    volunteerId: volunteer.id,
+    status: AssignmentStatus.DRAFT,
+  };
+  await prisma.$transaction(async (tx) => {
+    // Schon vor dem Versand als angefragt markieren: Bei zwei gleichzeitigen Klicks geht nur eine Mail raus.
+    const { count } = await tx.assignment.updateMany({ where: { ...own, inviteSentAt: null }, data: { inviteSentAt } });
+    if (count !== slots.length) throw new Error("Die Anfrage wurde gerade schon verschickt, oder der Plan hat sich geändert.");
+    for (const { id: shiftSlotId } of slots) {
       const data = { token: newToken(), batchToken, expiresAt, status: CompetingInviteStatus.PENDING };
-      return prisma.slotCompetingInvite.upsert({
+      await tx.slotCompetingInvite.upsert({
         where: { shiftSlotId_volunteerId: { shiftSlotId, volunteerId: volunteer.id } },
         create: { shiftSlotId, volunteerId: volunteer.id, ...data },
         update: data,
       });
-    }),
-  );
+    }
+  });
 
   const url = `${appBaseUrl()}/a/anfrage/${batchToken}`;
   const many = slots.length > 1;
@@ -64,19 +76,14 @@ export async function sendShiftRequest(
     ${emailNote(`Der Link ist gültig bis ${expiresAt.toLocaleDateString("de-DE")}.`)}
     ${emailNote(emailFallbackLink(url))}
   `;
-  const result = await sendMail({
-    to: volunteer.email,
-    subject: `${eventName}: Kannst du uns helfen?`,
-    html: layoutEmail(inner, "Wir brauchen deine Hilfe"),
-  });
-
-  await prisma.assignment.updateMany({
-    where: {
-      shiftSlotId: { in: slots.map((s) => s.id) },
-      volunteerId: volunteer.id,
-      status: AssignmentStatus.DRAFT,
-    },
-    data: { inviteSentAt: new Date() },
-  });
-  return result;
+  try {
+    return await sendMail({
+      to: volunteer.email,
+      subject: `${eventName}: Kannst du uns helfen?`,
+      html: layoutEmail(inner, "Wir brauchen deine Hilfe"),
+    });
+  } catch (e) {
+    await prisma.assignment.updateMany({ where: { ...own, inviteSentAt }, data: { inviteSentAt: null } });
+    throw e;
+  }
 }
