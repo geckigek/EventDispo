@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { inputClass, labelClass, mutedText, warnBox } from "@/components/structure/styles";
+import { LOCATION_MAX_LENGTH } from "@/lib/event-location";
 import type { EventTemplateData } from "@/lib/event-templates";
 import { DAY_KIND_LABELS, daysLabel, structureSummary, type StructureDay } from "@/lib/structure";
 import { WEEKDAYS } from "@/lib/weekdays";
 
 type Source = "template" | "event" | "empty";
-type EventOption = { id: string; name: string; startDate: string };
+type EventOption = { id: string; name: string; startDate: string; location: string | null };
 type PreviewDay = Pick<StructureDay, "kind" | "areas">;
 
 const utcDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
@@ -38,6 +39,8 @@ export function NewEventForm({
   const [ownName, setOwnName] = useState<string | null>(null);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  /** null = Ort der früheren Veranstaltung */
+  const [ownLocation, setOwnLocation] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -65,6 +68,8 @@ export function NewEventForm({
   const baseName = template?.name ?? sourceEvent?.name.replace(/\s*\b\d{4}$/, "");
   const name = ownName ?? (baseName ? `${baseName}${startDate ? ` ${startDate.slice(0, 4)}` : ""}` : "");
 
+  const location = ownLocation ?? sourceEvent?.location ?? "";
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -75,7 +80,7 @@ export function NewEventForm({
       const r = await fetch("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), description: description || null, startDate, ...from }),
+        body: JSON.stringify({ name: name.trim(), description: description || null, location, startDate, ...from }),
       });
       const data = await r.json().catch(() => ({}));
       if (r.status === 401) return router.push("/login");
@@ -198,6 +203,20 @@ export function NewEventForm({
               />
             </div>
           )}
+        </div>
+        <div>
+          <label htmlFor="location" className={labelClass}>
+            Ort (optional)
+          </label>
+          <input
+            id="location"
+            value={location}
+            maxLength={LOCATION_MAX_LENGTH}
+            onChange={(e) => setOwnLocation(e.target.value)}
+            placeholder="z. B. Gemeindehalle, Hauptstraße 1, 12345 Musterstadt"
+            className={inputClass}
+          />
+          <p className={`mt-1 ${mutedText}`}>Steht in der Infomail und in den Kalenderdateien der Helfer.</p>
         </div>
         <div>
           <label htmlFor="desc" className={labelClass}>

@@ -7,6 +7,7 @@ import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent, isAdminOrPlanner } from "@/lib/event-access";
+import { locationSchema } from "@/lib/event-location";
 import { addUtcDays, daysCreateInput, loadTemplateDays } from "@/lib/event-structure";
 import { toTemplateData } from "@/lib/event-templates";
 import { roleHasPermission } from "@/lib/permissions";
@@ -25,13 +26,14 @@ const dayInput = z.object({
 const createSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional().nullable(),
+  location: locationSchema.optional(),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   days: z.array(dayInput).optional(),
 });
 
 /** Aus einer Vorlage oder einer früheren Veranstaltung; das Enddatum ergibt sich aus deren Tagen. */
-const createFromSchema = createSchema.pick({ name: true, description: true, startDate: true }).extend({
+const createFromSchema = createSchema.pick({ name: true, description: true, location: true, startDate: true }).extend({
   from: z.union([z.object({ templateId: z.string().min(1) }), z.object({ eventId: z.string().min(1) })]),
 });
 
@@ -186,6 +188,7 @@ export async function POST(req: Request) {
     data: {
       name: parsed.data.name,
       description: parsed.data.description ?? null,
+      location: parsed.data.location,
       startDate: start,
       endDate: end,
       createdById: session.user.userId,
@@ -206,7 +209,7 @@ async function createFrom(user: SessionUser, json: unknown) {
   if (!parsed.success || Number.isNaN(start.getTime())) {
     return NextResponse.json({ error: "Ungültige Daten" }, { status: 400 });
   }
-  const { name, description, from } = parsed.data;
+  const { name, description, location, from } = parsed.data;
 
   let days;
   if ("templateId" in from) {
@@ -224,6 +227,7 @@ async function createFrom(user: SessionUser, json: unknown) {
     data: {
       name,
       description: description ?? null,
+      location,
       startDate: start,
       endDate: addUtcDays(start, days.length - 1),
       createdById: user.userId,

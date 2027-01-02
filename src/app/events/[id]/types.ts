@@ -13,6 +13,7 @@ export type EventPayload = {
   id: string;
   name: string;
   description: string | null;
+  location: string | null;
   startDate: string;
   endDate: string;
   lifecycleStatus: EventLifecycleStatus;

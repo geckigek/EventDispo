@@ -144,9 +144,12 @@ Wer persönlich oder am Telefon zugesagt hat, braucht keine Anfrage per E-Mail: 
 Ist die Planung abgeschlossen, schickst du unter „Freigabe & Infomail“ allen die wichtigsten Infos. Die Mail geht an jede Person mit mindestens einer festen Zusage und enthält:
 
 - die eigenen Schichten und zu jeder eine Kalenderdatei (.ics), mit der sie sich in den Kalender übernehmen lässt,
+- den Ort der Veranstaltung, auch als Ort in den Kalenderdateien,
 - deine Texte: Einleitung, Infos zur Veranstaltung, Gruß und Fußzeile,
 - auf Wunsch den Schichtplan einzelner Tage und eigene PDF-Dateien als Anhang, zum Beispiel ein Infoschreiben,
 - einen Link zum Schichtplan, sofern du ihn freigegeben hast.
+
+**Ort:** Du gibst ihn beim Anlegen der Veranstaltung an oder trägst ihn später auf ihrer Übersicht ein. Mit einer vollständigen Adresse können viele Kalender den Ort auf der Karte öffnen. Ohne Ort steht in der Kalenderdatei der Bereich, zum Beispiel „Küche“.
 
 **Vorschau:** Neben dem Formular siehst du die fertige Mail für eine zufällig ausgewählte eingeteilte Person. „Andere Person“ zeigt ein weiteres Beispiel.
 

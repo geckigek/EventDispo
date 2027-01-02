@@ -361,6 +361,8 @@ model Event {
   id                  String    @id @default(cuid())
   name                String
   description         String?
+  /// Veranstaltungsort, auch für die Kalenderdateien
+  location            String?
   startDate           DateTime  @db.Date
   endDate             DateTime  @db.Date
   lifecycleStatus     EventLifecycleStatus @default(PLANNING)

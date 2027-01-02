@@ -25,6 +25,7 @@ function serializeEvent(
     id: string;
     name: string;
     description: string | null;
+    location: string | null;
     startDate: Date;
     endDate: Date;
     lifecycleStatus: EventLifecycleStatus;
@@ -45,6 +46,7 @@ function serializeEvent(
     id: event.id,
     name: event.name,
     description: event.description,
+    location: event.location,
     startDate: event.startDate.toISOString(),
     endDate: event.endDate.toISOString(),
     lifecycleStatus: event.lifecycleStatus,

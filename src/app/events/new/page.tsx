@@ -10,13 +10,13 @@ export default async function NewEventPage(props: { searchParams: Promise<{ vorl
     listEventTemplates(),
     prisma.event.findMany({
       orderBy: { startDate: "desc" },
-      select: { id: true, name: true, startDate: true },
+      select: { id: true, name: true, startDate: true, location: true },
     }),
   ]);
   return (
     <NewEventForm
       templates={templates}
-      events={events.map((e) => ({ id: e.id, name: e.name, startDate: e.startDate.toISOString().slice(0, 10) }))}
+      events={events.map((e) => ({ ...e, startDate: e.startDate.toISOString().slice(0, 10) }))}
       initialTemplateId={templates.find((t) => t.id === searchParams.vorlage)?.id}
     />
   );

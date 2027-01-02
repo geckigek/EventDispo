@@ -111,7 +111,7 @@ export async function POST(req: Request, props: Params) {
         }),
         attachments: [
           ...(logo.png ? [{ filename: "logo.png", content: logo.png, contentType: "image/png", cid: LOGO_CID }] : []),
-          ...calendarFiles(event.name, person),
+          ...calendarFiles(event, person),
           ...documents,
         ],
       });

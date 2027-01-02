@@ -14,6 +14,7 @@ import {
   manualLifecycleTargets,
 } from "@/lib/event-lifecycle";
 import { LinkRow } from "@/components/LinkRow";
+import { EventLocation } from "./EventLocation";
 import type { EventPayload } from "./types";
 
 export default function EventOverviewClient({
@@ -100,6 +101,7 @@ export default function EventOverviewClient({
           {format(new Date(event.startDate), "d. MMMM yyyy", { locale: de })} –{" "}
           {format(new Date(event.endDate), "d. MMMM yyyy", { locale: de })}
         </p>
+        <EventLocation eventId={event.id} location={event.location} />
         {event.description && (
           <p className="max-w-3xl text-sm leading-relaxed text-slate-700 dark:text-slate-300">{event.description}</p>
         )}

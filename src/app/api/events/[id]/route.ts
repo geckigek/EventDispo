@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canDeleteEvent, canReadEvent, getWritableEvent } from "@/lib/event-access";
 import { canTransitionLifecycleManually, earlierLifecycleStatuses, EVENT_LIFECYCLE_LABELS } from "@/lib/event-lifecycle";
+import { locationSchema } from "@/lib/event-location";
 import { ensureGeneralSignupAreasForDay } from "@/lib/general-signup-layout";
 import { randomScheduleShareToken } from "@/lib/share-token";
 
@@ -13,6 +14,7 @@ const patchSchema = z
   .object({
     name: z.string().min(1).optional(),
     description: z.string().nullable().optional(),
+    location: locationSchema.optional(),
     schedulePublishedAt: z.string().datetime().nullable().optional(),
     lifecycleStatus: z.nativeEnum(EventLifecycleStatus).optional(),
     /** Angezeigter Status; Pflicht beim Zurücksetzen, damit eine veraltete Seite nichts zurückdreht. */
@@ -23,6 +25,7 @@ const patchSchema = z
     (d) =>
       d.name !== undefined ||
       d.description !== undefined ||
+      d.location !== undefined ||
       d.schedulePublishedAt !== undefined ||
       d.lifecycleStatus !== undefined ||
       d.replacementMode !== undefined,
@@ -182,6 +185,7 @@ export async function PATCH(req: Request, props: Params) {
     data: {
       name: parsed.data.name,
       description: parsed.data.description === undefined ? undefined : parsed.data.description,
+      location: parsed.data.location,
       schedulePublishedAt:
         parsed.data.schedulePublishedAt === undefined
           ? undefined
@@ -209,6 +213,7 @@ export async function PATCH(req: Request, props: Params) {
   const changed = [
     event.name !== writable.name && `Name (bisher „${writable.name}“)`,
     event.description !== writable.description && "Beschreibung",
+    event.location !== writable.location && "Ort",
     event.replacementMode !== writable.replacementMode && "Nachrücken nach einer Absage",
   ].filter(Boolean);
   if (changed.length > 0) {

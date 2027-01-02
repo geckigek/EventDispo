@@ -55,6 +55,6 @@ export async function POST(req: Request, props: Params) {
   return NextResponse.json({
     html,
     person: { id: person.id, name: person.fullName },
-    attachments: [...calendarFiles(event.name, person).map((f) => f.filename), ...documents],
+    attachments: [...calendarFiles(event, person).map((f) => f.filename), ...documents],
   });
 }

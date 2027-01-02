@@ -74,7 +74,7 @@ const fileName = (s: string) =>
     .replace(/^-|-$/g, "");
 
 /** Eine Kalenderdatei je zugesagter Schicht */
-export function calendarFiles(eventName: string, person: InfoMailPerson) {
+export function calendarFiles(event: { name: string; location: string | null }, person: InfoMailPerson) {
   const used = new Set<string>();
   return person.slots.map((slot) => {
     const { shift } = slot;
@@ -91,8 +91,9 @@ export function calendarFiles(eventName: string, person: InfoMailPerson) {
       content: Buffer.from(
         shiftCalendarFile({
           uid: `${slot.id}-${person.id}`,
-          title: `${eventName}: ${task.name}`,
-          location: task.area.name,
+          title: `${event.name}: ${task.name}`,
+          // Der Bereich steht in der Beschreibung, damit Kalender den Ort auf der Karte finden.
+          location: event.location ?? task.area.name,
           description: [`${details.area}, ${details.shift}`, `Uhrzeit: ${details.time}`, task.subtitle?.trim()]
             .filter(Boolean)
             .join("\n"),
@@ -143,7 +144,7 @@ export function renderInfoMail({
   logo,
   documents,
 }: {
-  event: { name: string; schedulePublishedAt: Date | null; scheduleShareToken: string | null };
+  event: { name: string; location: string | null; schedulePublishedAt: Date | null; scheduleShareToken: string | null };
   text: InfoMailText;
   person: InfoMailPerson;
   colors: MailColors;
@@ -199,6 +200,7 @@ export function renderInfoMail({
       ${textToHtml(text.intro, accent)}
       ${heading(many ? "Deine Schichten" : "Deine Schicht")}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${shifts}</table>
+      ${event.location ? `<p style="margin:8px 0 16px;"><strong>Ort:</strong> ${escapeHtml(event.location)}</p>` : ""}
       <p style="margin:8px 0 16px;font-size:14px;line-height:21px;color:#555555;">${
         many
           ? "Im Anhang findest du zu jeder Schicht eine Kalenderdatei (.ics). Öffne sie, um die Schicht in deinen Kalender zu übernehmen."

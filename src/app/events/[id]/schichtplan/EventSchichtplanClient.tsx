@@ -227,6 +227,9 @@ export default function EventSchichtplanClient({
 
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Schichtplan</h1>
+        {event.location && (
+          <p className="mt-1 break-words text-sm text-slate-700 dark:text-slate-300">Ort: {event.location}</p>
+        )}
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           {canPlan
             ? "Tag wählen und bei Bedarf nach Bereich filtern. Zum Zuweisen einen Platz anklicken und die Person suchen."
