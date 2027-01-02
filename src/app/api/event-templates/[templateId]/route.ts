@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { requireEventCreator, toTemplateData } from "@/lib/event-templates";
 import { areasSchema, copyAreas } from "@/lib/structure";
@@ -42,6 +43,7 @@ export async function PATCH(req: Request, props: Params) {
     }
     throw e;
   }
+  await logActivity({ action: "catalog.template_saved", details: `„${name ?? row.name}“` });
   return NextResponse.json({ ok: true });
 }
 
@@ -49,6 +51,8 @@ export async function DELETE(_req: Request, props: Params) {
   const params = await props.params;
   const auth = await requireEventCreator();
   if (auth.error) return auth.error;
+  const row = await prisma.eventTemplate.findUnique({ where: { id: params.templateId }, select: { name: true } });
   await prisma.eventTemplate.deleteMany({ where: { id: params.templateId } });
+  if (row) await logActivity({ action: "catalog.template_deleted", details: `„${row.name}“` });
   return NextResponse.json({ ok: true });
 }

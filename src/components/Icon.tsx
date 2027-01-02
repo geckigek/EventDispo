@@ -19,6 +19,7 @@ const PATHS = {
   check: "M5 12.5l4.5 4.5L19 7.5",
   alert: "M12 4L2.5 20h19zM12 10v4M12 17h.01",
   bell: "M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21.5h4",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   clock: "M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3.5 2",
   arrow: "M4 12h16M14 6l6 6-6 6",
 } as const;

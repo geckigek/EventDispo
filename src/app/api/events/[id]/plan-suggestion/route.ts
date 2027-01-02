@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
 import { loadProposal, planChoicesSchema, removeProposal } from "@/lib/plan-proposal";
@@ -54,7 +55,17 @@ export async function POST(req: Request, props: Params) {
   const denied = await checkDay(id, eventDayId);
   if (denied) return denied;
 
-  const { length: saved } = await applyPlan(id, eventDayId, assignments);
+  const entered = await applyPlan(id, eventDayId, assignments);
+  const saved = entered.length;
+  for (const { slotId, volunteerId } of entered) {
+    await logActivity({
+      action: "shift.assigned",
+      eventId: id,
+      personId: volunteerId,
+      slotIds: [slotId],
+      details: proposalId ? "Aus dem Vorschlag einer KI" : "Aus „Plan vorschlagen“",
+    });
+  }
   if (proposalId) await removeProposal(proposalId, eventDayId);
   return NextResponse.json({ saved, skipped: assignments.length - saved });
 }

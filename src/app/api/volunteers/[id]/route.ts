@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AppPermission, Prisma, SystemRole } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { roleHasPermission } from "@/lib/permissions";
@@ -124,6 +125,12 @@ export async function PATCH(req: Request, props: RouteCtx) {
       select: { id: true, firstName: true, lastName: true, fullName: true, email: true, phone: true },
     });
 
+    const changed = [name && "Name", emailChanged && "E-Mail", phoneRaw !== undefined && phoneVal !== volunteer.phone && "Telefon"];
+    await logActivity({
+      action: "volunteer.updated",
+      person: fresh,
+      details: changed.some(Boolean) ? `Geändert: ${changed.filter(Boolean).join(", ")}` : null,
+    });
     return NextResponse.json({ volunteer: fresh, message: "Helfer gespeichert." });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {

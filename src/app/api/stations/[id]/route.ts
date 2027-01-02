@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { minAgeSchema } from "@/lib/age";
 import { requireEventCreator } from "@/lib/event-templates";
 import { prisma } from "@/lib/prisma";
@@ -26,7 +27,8 @@ export async function PATCH(req: Request, props: Params) {
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Daten" }, { status: 400 });
   const change = parsed.data;
 
-  if (!(await prisma.station.findUnique({ where: { id }, select: { id: true } }))) {
+  const station = await prisma.station.findUnique({ where: { id }, select: { name: true } });
+  if (!station) {
     return NextResponse.json({ error: "Station nicht gefunden" }, { status: 404 });
   }
   try {
@@ -43,6 +45,7 @@ export async function PATCH(req: Request, props: Params) {
     if (!isDuplicate(e)) throw e;
     return NextResponse.json({ error: "Dieser Name gehört schon zu einer Station." }, { status: 409 });
   }
+  await logActivity({ action: "catalog.station_saved", details: `„${station.name}“` });
   return NextResponse.json({ ok: true });
 }
 
@@ -51,6 +54,8 @@ export async function DELETE(_req: Request, props: Params) {
   const auth = await requireEventCreator();
   if (auth.error) return auth.error;
   const { id } = await props.params;
+  const station = await prisma.station.findUnique({ where: { id }, select: { name: true } });
   await prisma.station.deleteMany({ where: { id } });
+  if (station) await logActivity({ action: "catalog.station_deleted", details: `„${station.name}“` });
   return NextResponse.json({ ok: true });
 }

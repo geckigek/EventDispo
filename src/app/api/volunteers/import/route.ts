@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AppPermission } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { parseVolunteerExcel } from "@/lib/volunteers-excel";
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
     });
   }
 
+  await logActivity({ action: "volunteer.imported", details: `${rows.length} Einträge aus Excel` });
   return NextResponse.json({
     imported: rows.length,
     skippedRows,

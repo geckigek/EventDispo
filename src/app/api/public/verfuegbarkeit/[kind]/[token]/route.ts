@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { windowLabel } from "@/lib/availability";
 import { AVAILABILITY_KINDS, loadAvailabilityLink } from "@/lib/availability-link";
 import { prisma } from "@/lib/prisma";
@@ -81,6 +82,8 @@ export async function PUT(req: Request, props: Params) {
 
   if (chosen.length > 0) {
     const times = chosen.map((d) => `${dayLabel(d.date)}: ${windowLabel(windows.get(d.id)!)}`);
+    const person = { id: volunteerId, fullName: volunteerName };
+    await logActivity({ action: "shift.availability", actor: { volunteer: person }, eventId, person, details: times.join("\n") });
     await mailPlannerAvailable(eventId, volunteerName, times, note);
   }
   return NextResponse.json({ ok: true });

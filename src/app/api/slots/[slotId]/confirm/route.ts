@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
 import { confirmForVolunteer } from "@/lib/invite-answer";
@@ -47,6 +48,7 @@ export async function POST(req: Request, props: Params) {
   if (!superseded) {
     return NextResponse.json({ error: "Der Platz wurde inzwischen geändert." }, { status: 409 });
   }
+  await logActivity({ action: "shift.confirmed_by_planner", eventId, person: volunteer, slots: [slot] });
   for (const id of superseded) await notifyOpenOfferBundles(id);
 
   if (volunteer && !isPastDay(date)) await notifyVolunteer(volunteer, eventId, "SHIFT_CONFIRMED", [slotDetails(slot)]);

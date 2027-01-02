@@ -18,6 +18,7 @@ const ADMIN_ITEMS: NavItem[] = [
   { href: "/admin/smtp", label: "E-Mail (SMTP)", icon: "mail" },
   { href: "/admin/https", label: "Domain & HTTPS", icon: "lock" },
   { href: "/admin/ki", label: "KI-Anbindung", icon: "send" },
+  { href: "/admin/protokoll", label: "Protokoll", icon: "list" },
   { href: "/admin/branding", label: "Branding", icon: "image" },
 ];
 

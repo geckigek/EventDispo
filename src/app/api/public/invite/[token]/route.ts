@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { acceptInvite, declineInvite } from "@/lib/invite-answer";
 import { notifyHelperAccepted } from "@/lib/notifications";
@@ -70,6 +71,13 @@ export async function POST(req: Request, props: Params) {
       const invite = await prisma.slotCompetingInvite.findUnique({ where, include: { volunteer: true } });
       const slot = await loadSlotWithEvent(result.shiftSlotId);
       if (invite && slot) {
+        await logActivity({
+          action: "shift.declined",
+          actor: { volunteer: invite.volunteer },
+          eventId: slot.shift.task.area.eventDay.eventId,
+          person: invite.volunteer,
+          slots: [slot],
+        });
         handleDecline(slot.shift.task.area.eventDay.eventId, invite.volunteer.fullName, [slot]);
       }
       return NextResponse.json({ ok: true });
@@ -78,6 +86,22 @@ export async function POST(req: Request, props: Params) {
     const result = await prisma.$transaction((tx) => acceptInvite(tx, where));
     if ("error" in result) {
       return NextResponse.json({ error: result.error }, { status: result.code });
+    }
+    const accepted = await prisma.slotCompetingInvite.findUnique({
+      where,
+      select: {
+        volunteer: true,
+        shiftSlot: { select: { shift: { select: { task: { select: { area: { select: { eventDay: true } } } } } } } },
+      },
+    });
+    if (accepted) {
+      await logActivity({
+        action: "shift.accepted",
+        actor: { volunteer: accepted.volunteer },
+        eventId: accepted.shiftSlot.shift.task.area.eventDay.eventId,
+        person: accepted.volunteer,
+        slotIds: [result.shiftSlotId],
+      });
     }
     await notifyHelperAccepted([result.shiftSlotId]);
     await sendShiftConfirmation([result.shiftSlotId]);

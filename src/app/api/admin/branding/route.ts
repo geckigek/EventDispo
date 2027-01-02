@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
 
@@ -49,6 +50,8 @@ export async function PATCH(req: Request) {
       ...(d.faviconPath !== undefined ? { faviconPath: d.faviconPath } : {}),
     },
   });
+
+  await logActivity({ action: "admin.settings", details: "Branding" });
 
   const row = await prisma.appSettings.findUnique({ where: { id: "default" } });
   return NextResponse.json({

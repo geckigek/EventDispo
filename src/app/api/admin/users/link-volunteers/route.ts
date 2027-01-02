@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
 import { autoLinkByEmail } from "@/lib/volunteer-link";
@@ -26,5 +27,6 @@ export async function POST(req: Request) {
   for (const { email } of users) {
     if (await prisma.$transaction((tx) => autoLinkByEmail(tx, email))) linked += 1;
   }
+  if (linked > 0) await logActivity({ action: "admin.user_linked", details: `${linked} Konten mit gleicher E-Mail` });
   return NextResponse.json({ ok: true, linked });
 }

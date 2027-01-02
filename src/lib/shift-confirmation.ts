@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { AssignmentStatus, EventLifecycleStatus, type Prisma } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { appBaseUrl } from "@/lib/app-url";
 import {
   emailButton,
@@ -146,6 +147,14 @@ export async function cancelShiftByToken(token: string): Promise<CancelState | n
   // Doppelklick oder gleichzeitige Umplanung: aktuellen Stand melden.
   if (!cancelled) return (await loadCancelLink(token))?.state ?? null;
 
+  const person = { id: link.volunteerId, fullName: loaded.volunteerName };
+  await logActivity({
+    action: "shift.declined",
+    actor: { volunteer: person },
+    eventId: loaded.eventId,
+    person,
+    slots: [link.assignment.shiftSlot],
+  });
   handleDecline(loaded.eventId, loaded.volunteerName, [link.assignment.shiftSlot]);
   return "cancelled";
 }

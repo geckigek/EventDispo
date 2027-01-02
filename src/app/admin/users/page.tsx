@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { listName } from "@/lib/person-name";
 import { PasswordResetModal } from "./PasswordResetModal";
 import { RenameUserModal } from "./RenameUserModal";
+import { roleLabel } from "@/lib/role-labels";
 
 type VolunteerRef = { id: string; fullName: string; email: string };
 type UnlinkedVolunteer = VolunteerRef & { firstName: string; lastName: string };
@@ -23,14 +24,6 @@ type UserRow = {
 };
 
 const ROLES = ["ADMIN", "EVENT_PLANNER", "EVENT_ADMIN", "HELPER"] as const;
-
-function roleSelectLabel(role: string): string {
-  if (role === "ADMIN") return "Administrator";
-  if (role === "EVENT_PLANNER") return "Eventplaner";
-  if (role === "EVENT_ADMIN") return "Event-Admin";
-  if (role === "HELPER") return "Helfer";
-  return role;
-}
 
 const emptyCreateForm = {
   firstName: "",
@@ -332,7 +325,7 @@ export default function AdminUsersPage() {
                 >
                   {ROLES.map((r) => (
                     <option key={r} value={r}>
-                      {roleSelectLabel(r)}
+                      {roleLabel(r)}
                     </option>
                   ))}
                 </select>
@@ -417,7 +410,7 @@ export default function AdminUsersPage() {
                   >
                     {ROLES.map((r) => (
                       <option key={r} value={r}>
-                        {roleSelectLabel(r)}
+                        {roleLabel(r)}
                       </option>
                     ))}
                   </select>

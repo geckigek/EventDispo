@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { DayDispositionKind, EventLifecycleStatus, ReplacementMode } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { canDeleteEvent, canReadEvent, getWritableEvent } from "@/lib/event-access";
-import { canTransitionLifecycleManually, earlierLifecycleStatuses } from "@/lib/event-lifecycle";
+import { canTransitionLifecycleManually, earlierLifecycleStatuses, EVENT_LIFECYCLE_LABELS } from "@/lib/event-lifecycle";
 import { ensureGeneralSignupAreasForDay } from "@/lib/general-signup-layout";
 import { randomScheduleShareToken } from "@/lib/share-token";
 
@@ -128,6 +129,8 @@ export async function PATCH(req: Request, props: Params) {
       }
     }
 
+    await logActivity({ action: "event.updated", eventId: params.id, details: "Tage" });
+
     const event = await prisma.event.findUnique({
       where: { id: params.id },
       include: { days: { orderBy: { date: "asc" } } },
@@ -192,6 +195,26 @@ export async function PATCH(req: Request, props: Params) {
     include: { days: { orderBy: { date: "asc" } } },
   });
 
+  const eventId = event.id;
+  if (event.lifecycleStatus !== writable.lifecycleStatus) {
+    await logActivity({
+      action: "event.status",
+      eventId,
+      details: `${EVENT_LIFECYCLE_LABELS[writable.lifecycleStatus]} → ${EVENT_LIFECYCLE_LABELS[event.lifecycleStatus]}`,
+    });
+  }
+  if (!!event.schedulePublishedAt !== !!writable.schedulePublishedAt) {
+    await logActivity({ action: event.schedulePublishedAt ? "event.published" : "event.unpublished", eventId });
+  }
+  const changed = [
+    event.name !== writable.name && `Name (bisher „${writable.name}“)`,
+    event.description !== writable.description && "Beschreibung",
+    event.replacementMode !== writable.replacementMode && "Nachrücken nach einer Absage",
+  ].filter(Boolean);
+  if (changed.length > 0) {
+    await logActivity({ action: "event.updated", eventId, details: `Geändert: ${changed.join(", ")}` });
+  }
+
   return NextResponse.json({ event });
 }
 
@@ -202,11 +225,12 @@ export async function DELETE(_req: Request, props: Params) {
     return NextResponse.json({ error: "Nicht angemeldet" }, { status: 401 });
   }
 
-  const event = await prisma.event.findUnique({ where: { id: params.id }, select: { createdById: true } });
+  const event = await prisma.event.findUnique({ where: { id: params.id }, select: { createdById: true, name: true } });
   if (!event || !(await canDeleteEvent(session.user, event))) {
     return NextResponse.json({ error: "Keine Berechtigung" }, { status: 403 });
   }
 
   await prisma.event.delete({ where: { id: params.id } });
+  await logActivity({ action: "event.deleted", details: `„${event.name}“` });
   return NextResponse.json({ ok: true });
 }

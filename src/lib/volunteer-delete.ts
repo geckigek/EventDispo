@@ -1,4 +1,5 @@
 import { AssignmentStatus } from "@prisma/client";
+import { anonymizeActivity } from "@/lib/activity-log";
 import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 
@@ -42,6 +43,7 @@ export async function deleteVolunteers(ids: string[], confirmed: boolean): Promi
       where: { volunteerId: { in: ids } },
       data: { volunteerId: null, status: AssignmentStatus.DRAFT, inviteSentAt: null },
     });
+    await anonymizeActivity(tx, ids);
     const { count } = await tx.volunteer.deleteMany({ where: { id: { in: ids } } });
     return { status: "deleted", count };
   });

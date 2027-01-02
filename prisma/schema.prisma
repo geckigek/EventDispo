@@ -76,6 +76,30 @@ enum NotificationKind {
   HELPER_DECLINED
 }
 
+/// Wer hat wann was gemacht? Aktionen stehen in src/lib/activity-labels.ts
+model ActivityLog {
+  id                String   @id @default(cuid())
+  createdAt         DateTime @default(now())
+  action            String
+  /// app, link (E-Mail-Link ohne Anmeldung), system oder ai
+  via               String
+  actorName         String
+  actorUserId       String?
+  actorUser         User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  /// Ohne Fremdschlüssel: wird beim Löschen der Person zusammen mit dem Namen entfernt
+  actorVolunteerId  String?
+  personName        String?
+  personVolunteerId String?
+  shift             String?
+  details           String?
+  eventId           String?
+  event             Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventName         String?
+
+  @@index([createdAt])
+  @@index([eventId, createdAt])
+}
+
 /// Neuigkeit in der Glocke. Offene Aufgaben werden nicht gespeichert, siehe src/lib/notifications.ts
 model Notification {
   id        String           @id @default(cuid())
@@ -164,6 +188,7 @@ model User {
   mcpAuthCodes  McpAuthCode[]
   mcpCalls      McpCall[]
   notifications Notification[]
+  activities    ActivityLog[]
 }
 
 /// KI-Programm, das sich für die Anmeldung per OAuth selbst registriert hat
@@ -353,6 +378,7 @@ model Event {
   days         EventDay[]
   offerBundles OfferBundle[]
   notifications Notification[]
+  activities   ActivityLog[]
 }
 
 /// Vorlage für wiederkehrende Veranstaltungen, gemeinsam für alle mit EVENTS_CREATE. Enthält keine Helfer.

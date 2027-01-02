@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { AssignmentStatus } from "@prisma/client";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { appBaseUrl } from "@/lib/app-url";
 import { getWritableEvent } from "@/lib/event-access";
 import { logCall, type McpCaller } from "@/lib/mcp-access";
@@ -287,6 +288,12 @@ export function createEventDispoServer(caller: McpCaller): McpServer {
             )}`,
           );
         }
+        await logActivity({
+          action: "event.ai_proposal",
+          actor: { userId: caller.user.userId, via: "ai" },
+          eventId: day.eventId,
+          details: `${choices.length} Plätze, Zugang „${caller.accessName}“`,
+        });
         return {
           saved: choices.length,
           next_step: "Die Planung prüft den Vorschlag im Schichtplan und übernimmt ihn dort.",

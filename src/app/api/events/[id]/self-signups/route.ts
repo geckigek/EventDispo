@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AssignmentStatus, EventLifecycleStatus, Prisma, SelfSignupStatus, SystemRole } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
@@ -114,6 +115,7 @@ export async function POST(req: Request, props: Params) {
     throw e;
   }
 
+  await logActivity({ action: "shift.requested", eventId: event.id, person: volunteer, slots });
   await mailPlannerRequested(event.id, volunteer.fullName, slots.map(slotDetails));
   return NextResponse.json({ ok: true, requested: slots.length });
 }
@@ -186,6 +188,12 @@ export async function PATCH(req: Request, props: Params) {
   for (const group of Array.from(decided.values())) {
     const { volunteer } = group[0];
     const shifts = group.map((r) => slotDetails(r.shiftSlot));
+    await logActivity({
+      action: approve ? "shift.request_approved" : "shift.request_rejected",
+      eventId: event.id,
+      person: volunteer,
+      slots: group.map((r) => r.shiftSlot),
+    });
     await notifyVolunteer(volunteer, event.id, approve ? "SHIFT_CONFIRMED" : "SHIFT_REJECTED", shifts);
     const sent = approve
       ? await sendShiftConfirmation(group.map((r) => r.shiftSlotId))

@@ -3,6 +3,7 @@ import { CompetingInviteStatus } from "@prisma/client";
 import { addDays } from "date-fns";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { getAppSession } from "@/lib/api-session";
 import { appBaseUrl } from "@/lib/app-url";
 import {
@@ -108,6 +109,7 @@ export async function POST(req: Request, props: Params) {
         html: layoutEmail(inner, "Wir brauchen deine Hilfe"),
       });
       if (result.skipped) skipped = true;
+      await logActivity({ action: "shift.group_request_sent", eventId, person: v, slots: [slot] });
     } catch {
       // Nicht als gefragt anzeigen, was nie angekommen ist.
       await prisma.slotCompetingInvite.updateMany({

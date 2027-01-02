@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AssignmentStatus } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
@@ -69,6 +70,8 @@ export async function POST(_req: Request, props: Params) {
     const msg = e instanceof Error ? e.message : "E-Mail konnte nicht gesendet werden.";
     return NextResponse.json({ error: msg }, { status: 502 });
   }
+
+  await logActivity({ action: "shift.request_sent", eventId, person: volunteer, slots });
 
   return NextResponse.json({ ok: true, requested: slots.length, emailSkipped: mailResult.skipped === true });
 }

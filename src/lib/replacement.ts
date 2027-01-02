@@ -1,5 +1,6 @@
 import { CompetingInviteStatus, EventLifecycleStatus, OfferBundleStatus, ReplacementMode } from "@prisma/client";
 import { after } from "next/server";
+import { logActivity } from "@/lib/activity-log";
 import { resolveSmtpConfig } from "@/lib/mail";
 import { notifyHelperDeclined } from "@/lib/notifications";
 import { applyPlan, suggestPlan, type PlanChoice } from "@/lib/plan-suggest";
@@ -81,6 +82,14 @@ async function replaceDeclined(eventId: string, declined: DeclinedSlot[]): Promi
       if (choices.length === 0) break;
       for (const choice of await applyPlan(eventId, dayId, choices)) {
         entered.push(choice);
+        await logActivity({
+          action: "shift.assigned",
+          actor: "system",
+          eventId,
+          personId: choice.volunteerId,
+          slotIds: [choice.slotId],
+          details: "Nachgerückt nach einer Absage",
+        });
         open.delete(choice.slotId);
       }
     }
@@ -99,7 +108,10 @@ async function replaceDeclined(eventId: string, declined: DeclinedSlot[]): Promi
     const slotIds = entered.filter((c) => c.volunteerId === person.id).map((c) => c.slotId);
     try {
       const unsent = await findUnsentShifts(eventId, person.id, slotIds);
-      if (unsent.length > 0) await sendShiftRequest(person, event.name, unsent);
+      if (unsent.length > 0) {
+        await sendShiftRequest(person, event.name, unsent);
+        await logActivity({ action: "shift.request_sent", actor: "system", eventId, person, slots: unsent });
+      }
       unsent.forEach((s) => states.set(s.id, "asked"));
     } catch (e) {
       console.error("[nachruecken] Anfrage nicht verschickt:", e);

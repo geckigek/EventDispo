@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { getAppSession } from "@/lib/api-session";
 import { isAdminOrPlanner } from "@/lib/event-access";
 import { answerAuthorize, checkAuthorize, isMcpEnabled } from "@/lib/mcp-access";
@@ -20,5 +21,6 @@ export async function POST(req: Request) {
   const request = await checkAuthorize(parsed.data.request);
   if ("error" in request) return NextResponse.json(request, { status: 400 });
   const account = await prisma.user.findUniqueOrThrow({ where: { id: user.userId } });
+  if (parsed.data.allow) await logActivity({ action: "admin.ai_access", details: `Zugriff für „${request.clientName}“ erlaubt` });
   return NextResponse.json({ redirect: await answerAuthorize(request, parsed.data.allow ? account : null) });
 }

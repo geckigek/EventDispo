@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { roleLabel } from "@/lib/role-labels";
 
 type UserRow = {
   id: string;
@@ -11,16 +12,6 @@ type UserRow = {
   role: string;
   phone: string | null;
 };
-
-function roleLabel(role: string): string {
-  const m: Record<string, string> = {
-    ADMIN: "Administrator",
-    EVENT_PLANNER: "Eventplaner",
-    EVENT_ADMIN: "Event-Admin",
-    HELPER: "Helfer",
-  };
-  return m[role] ?? role;
-}
 
 export default function KontoClient({ initialUser }: { initialUser: UserRow }) {
   const router = useRouter();

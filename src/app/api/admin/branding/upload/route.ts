@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
 
@@ -75,5 +76,6 @@ export async function POST(req: Request) {
     update: kind === "favicon" ? { faviconPath: publicPath } : { menuLogoPath: publicPath },
   });
 
+  await logActivity({ action: "admin.settings", details: kind === "logo" ? "Logo hochgeladen" : "Favicon hochgeladen" });
   return NextResponse.json({ ok: true, path: publicPath, kind });
 }

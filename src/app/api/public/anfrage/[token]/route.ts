@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { acceptInvite, declineInvite } from "@/lib/invite-answer";
 import { notifyOpenOfferBundles } from "@/lib/notify-open-bundles";
@@ -88,6 +89,12 @@ export async function POST(req: Request, props: Params) {
     }
   }
 
+  const { volunteer } = answered[0];
+  const { eventId } = answered[0].shiftSlot.shift.task.area.eventDay;
+  const confirmed = answered.map((i) => i.shiftSlot).filter((s) => confirmedSlotIds.includes(s.id));
+  const entry = { actor: { volunteer }, eventId, person: volunteer };
+  await logActivity({ ...entry, action: "shift.accepted", slots: confirmed });
+  await logActivity({ ...entry, action: "shift.declined", slots: declined.map((i) => i.shiftSlot) });
   await notifyHelperAccepted(confirmedSlotIds);
   await sendShiftConfirmation(confirmedSlotIds);
   if (declined.length > 0) {

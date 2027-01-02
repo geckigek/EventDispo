@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAdminUserId } from "@/lib/admin-session";
 import { SMTP_ENCRYPTION_MODES } from "@/lib/smtp-encryption";
@@ -103,6 +104,8 @@ export async function PATCH(req: Request) {
     create: { ...baseCreate, ...data },
     update: data,
   });
+
+  await logActivity({ action: "admin.settings", details: "E-Mail-Versand (SMTP)" });
 
   const row = await prisma.appSettings.findUnique({ where: { id: "default" } });
   return NextResponse.json({

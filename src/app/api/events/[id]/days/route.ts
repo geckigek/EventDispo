@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { DayDispositionKind } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
@@ -79,6 +80,11 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     );
   }
   await ensureGeneralSignupAreasForDay(newDayId);
+  await logActivity({
+    action: "event.updated",
+    eventId: params.id,
+    details: `${kind === "SETUP" ? "Aufbautag" : "Abbautag"} ${date.split("-").reverse().join(".")} hinzugefügt`,
+  });
 
   const days = await prisma.eventDay.findMany({ where: { eventId: params.id }, orderBy: { date: "asc" } });
   return NextResponse.json({ days }, { status: 201 });

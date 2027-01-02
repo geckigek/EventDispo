@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { z } from "zod";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { clientIp } from "@/lib/ip";
 import { loginSucceeded, startLoginAttempt } from "@/lib/login-limit";
@@ -33,6 +34,9 @@ export async function POST(req: Request) {
   const { password } = parsed.data;
   const ok = user ? await verifyPassword(password, user.passwordHash) : await verifyAgainstDummy(password);
   if (!user || !ok) {
+    // Erst nach der Antwort, sonst verrät die Dauer, ob es das Konto gibt. Unbekannte Adressen werden nicht
+    // festgehalten: Dort landen auch Tippfehler und versehentlich eingegebene Passwörter.
+    if (user) after(() => logActivity({ action: "auth.login_failed", actor: "unknown", account: user.name }));
     return NextResponse.json({ error: "E-Mail oder Passwort ungültig" }, { status: 401 });
   }
 
@@ -41,6 +45,7 @@ export async function POST(req: Request) {
   const session = await getAppSession();
   session.user = { userId: user.id, role: user.role, sessionVersion: user.sessionVersion };
   await session.save();
+  await logActivity({ action: "auth.login", actor: { userId: user.id } });
 
   return NextResponse.json({
     user: { id: user.id, email: user.email, name: user.name, role: user.role },

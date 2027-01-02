@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AssignmentStatus, OfferBundleStatus } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { notifyHelperAccepted, notifyHelperDeclined } from "@/lib/notifications";
 import { sendShiftConfirmation } from "@/lib/shift-confirmation";
@@ -165,10 +166,27 @@ export async function POST(req: Request, props: Params) {
       if (bundle) {
         const slots = bundle.options.map((o) => o.shiftSlot).sort(compareSlotsByTime);
         const shifts = slots.map(slotDetails);
+        await logActivity({
+          action: "shift.declined",
+          actor: { volunteer: bundle.volunteer },
+          eventId: bundle.eventId,
+          person: bundle.volunteer,
+          slots,
+        });
         await notifyHelperDeclined(bundle.eventId, bundle.volunteer.fullName, shifts);
         await mailPlannerDeclined(bundle.eventId, bundle.volunteer.fullName, shifts);
       }
     } else {
+      const bundle = await prisma.offerBundle.findUnique({ where: { token: params.token }, include: { volunteer: true } });
+      if (bundle) {
+        await logActivity({
+          action: "shift.accepted",
+          actor: { volunteer: bundle.volunteer },
+          eventId: bundle.eventId,
+          person: bundle.volunteer,
+          slotIds: [answer.shiftSlotId],
+        });
+      }
       await notifyHelperAccepted([answer.shiftSlotId]);
       await sendShiftConfirmation([answer.shiftSlotId]);
     }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AssignmentStatus, CompetingInviteStatus, SelfSignupStatus } from "@prisma/client";
+import { logActivity } from "@/lib/activity-log";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
 import { getWritableEvent } from "@/lib/event-access";
@@ -129,13 +130,30 @@ export async function PATCH(req: Request, props: Params) {
       where: { shiftSlotId: slot.id, volunteerId: prevVid, status: SelfSignupStatus.PENDING },
       data: { status: SelfSignupStatus.REJECTED },
     });
+    const volunteer = await prisma.volunteer.findUnique({ where: { id: prevVid } });
+    await logActivity({
+      action: count > 0 ? "shift.request_rejected" : "shift.unassigned",
+      eventId,
+      person: volunteer,
+      slots: [slot],
+    });
     if (count > 0) {
-      const volunteer = await prisma.volunteer.findUnique({ where: { id: prevVid } });
       if (volunteer) {
         await notifyVolunteer(volunteer, eventId, "SHIFT_REJECTED", [slotDetails(slot)]);
         await mailHelperRejected(volunteer, writable, [slotDetails(slot)]);
       }
     }
+  }
+
+  const resetConfirmation = nextVid === prevVid && prevAssignment?.status === AssignmentStatus.CONFIRMED;
+  if (nextVid && (nextVid !== prevVid || resetConfirmation)) {
+    await logActivity({
+      action: "shift.assigned",
+      eventId,
+      person: assignment.volunteer,
+      slots: [slot],
+      details: resetConfirmation ? "Zusage zurückgesetzt" : null,
+    });
   }
 
   return NextResponse.json({ assignment });
