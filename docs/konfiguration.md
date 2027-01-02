@@ -53,11 +53,13 @@ Konten legst du unter *Administration → Benutzer* an. Teile das Passwort der P
 | Helfer-Pool bearbeiten | ✓ | ✓ | – | – |
 | Helfer aus Excel importieren | ✓ | ✓ | – | – |
 | Veranstaltungen anlegen | ✓ | ✓ | ✓ | – |
-| Schichtplan und Status eigener Veranstaltungen bearbeiten | ✓ | ✓ | ✓ | – |
+| Schichtplan und Status aller Veranstaltungen bearbeiten | ✓ | ✓ | ✓ | – |
 | Eigene Veranstaltungen löschen | ✓ | – | ✓ | – |
 | Benutzer, Rechte, E-Mail, HTTPS und Branding verwalten | ✓ | – | – | – |
 
-Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die Rechte unter *Administration → Rollen & Rechte* ändern. Administratoren dürfen immer alles, auch bei fremden Veranstaltungen. Wer den Schichtplan bearbeiten darf, darf auch den Status ändern.
+Die Tabelle zeigt die Voreinstellung. Außer für Administratoren kannst du die Rechte unter *Administration → Rollen & Rechte* ändern. Administratoren dürfen immer alles, auch fremde Veranstaltungen löschen. Wer den Schichtplan bearbeiten darf, darf auch den Status ändern.
+
+**Wer sieht welche Veranstaltung?** Eventplaner und Event-Admins sehen alle Veranstaltungen und planen sie gemeinsam, auch solche, die es schon vor ihrem Konto gab. Die Mails zu Anfragen und Absagen bekommt weiterhin nur, wer die Veranstaltung angelegt hat.
 
 **Beim Status verklickt?** In der Übersicht der Veranstaltung führt „Status zurücksetzen“ auf jeden früheren Status. Einteilungen und die Freigabe des Schichtplans bleiben dabei unverändert, bereits verschickte E-Mails werden nicht zurückgerufen.
 

@@ -1,13 +1,12 @@
 import { notFound, redirect } from "next/navigation";
-import { AppPermission, AssignmentStatus, EventLifecycleStatus, SelfSignupStatus, SystemRole } from "@prisma/client";
+import { AssignmentStatus, EventLifecycleStatus, SelfSignupStatus, SystemRole } from "@prisma/client";
 import { byName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { getAppSession } from "@/lib/api-session";
-import { canReadEvent, getWritableEvent } from "@/lib/event-access";
+import { canDeleteEvent, canReadEvent, getWritableEvent } from "@/lib/event-access";
 import { loadDispoSessionFlags } from "@/lib/dispo-session";
 import { compareSlotsByTime, slotDetails } from "@/lib/slot-context";
 import { randomScheduleShareToken } from "@/lib/share-token";
-import { roleHasPermission } from "@/lib/permissions";
 import type { DayRow, EventPayload, PendingSu, RosterVol } from "@/app/events/[id]/types";
 
 export type EventSubpageContext = {
@@ -97,8 +96,7 @@ export async function loadEventSubpageContext(eventId: string): Promise<EventSub
     session.user.role === SystemRole.EVENT_PLANNER ||
     session.user.role === SystemRole.EVENT_ADMIN;
   const canPlan = canWrite && plannerOrAdmin;
-  const canDeleteEvent =
-    canWrite && (await roleHasPermission(session.user.role, AppPermission.EVENT_DELETE));
+  const mayDelete = await canDeleteEvent(session.user, event);
 
   if (writable && event.schedulePublishedAt && !event.scheduleShareToken) {
     await prisma.event.update({
@@ -173,7 +171,7 @@ export async function loadEventSubpageContext(eventId: string): Promise<EventSub
     canWrite,
     canPlan,
     isAdmin: session.user.role === SystemRole.ADMIN,
-    canDeleteEvent,
+    canDeleteEvent: mayDelete,
     event: serializeEvent(event, { includeShareToken: canPlan }),
     rosterVolunteers: allVolunteers,
     pendingSelfSignups,

@@ -7,7 +7,6 @@ import type { SessionUser } from "@/lib/session";
 /** Sichtbarkeit wie in GET /api/events, ohne abgeschlossene Veranstaltungen. */
 function visibleActiveEvents(user: SessionUser): Prisma.EventWhereInput {
   const active: Prisma.EventWhereInput = { lifecycleStatus: { not: EventLifecycleStatus.EVENT_COMPLETED } };
-  if (user.role === SystemRole.ADMIN) return active;
   if (user.role === SystemRole.HELPER) {
     return {
       AND: [
@@ -36,7 +35,7 @@ function visibleActiveEvents(user: SessionUser): Prisma.EventWhereInput {
       ],
     };
   }
-  return { ...active, createdById: user.userId };
+  return active;
 }
 
 export async function loadDashboardData(user: SessionUser) {
