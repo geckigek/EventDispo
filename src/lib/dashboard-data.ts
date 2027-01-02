@@ -1,8 +1,8 @@
-import { AssignmentStatus, DayDispositionKind, EventLifecycleStatus, SystemRole } from "@prisma/client";
+import { EventLifecycleStatus, SystemRole } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
-import { GENERAL_SETUP_AREA_NAME, GENERAL_TEARDOWN_AREA_NAME } from "@/lib/general-signup-layout";
 import { prisma } from "@/lib/prisma";
 import type { SessionUser } from "@/lib/session";
+import { loadDayStaffing, openSlotsByEvent, sumStaffing } from "@/lib/staffing";
 
 /** Sichtbarkeit wie in GET /api/events, ohne abgeschlossene Veranstaltungen. */
 function visibleActiveEvents(user: SessionUser): Prisma.EventWhereInput {
@@ -48,33 +48,14 @@ export async function loadDashboardData(user: SessionUser) {
   });
 
   // Besetzungszahlen sind Planungsdaten und für Helfer nicht gedacht.
-  if (user.role === SystemRole.HELPER) return { events, staffing: null };
+  if (user.role === SystemRole.HELPER) {
+    return { events: events.map((e) => ({ ...e, openSlots: undefined })), staffing: null };
+  }
 
-  const slotWhere: Prisma.ShiftSlotWhereInput = {
-    isClosed: false,
-    shift: {
-      task: {
-        area: {
-          name: { notIn: [GENERAL_SETUP_AREA_NAME, GENERAL_TEARDOWN_AREA_NAME] },
-          eventDay: { kind: { not: DayDispositionKind.NO_DISPO }, event: eventWhere },
-        },
-      },
-    },
+  const days = await loadDayStaffing(eventWhere);
+  const openSlots = openSlotsByEvent(days);
+  return {
+    events: events.map((e) => ({ ...e, openSlots: openSlots.get(e.id) })),
+    staffing: sumStaffing(days),
   };
-  const [total, planned, confirmed] = await Promise.all([
-    prisma.shiftSlot.count({ where: slotWhere }),
-    prisma.shiftSlot.count({
-      where: {
-        ...slotWhere,
-        assignment: {
-          volunteerId: { not: null },
-          status: { notIn: [AssignmentStatus.DECLINED, AssignmentStatus.SUPERSEDED] },
-        },
-      },
-    }),
-    prisma.shiftSlot.count({
-      where: { ...slotWhere, assignment: { volunteerId: { not: null }, status: AssignmentStatus.CONFIRMED } },
-    }),
-  ]);
-  return { events, staffing: { total, planned, confirmed } };
 }

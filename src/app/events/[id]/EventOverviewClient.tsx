@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   EVENT_LIFECYCLE_BADGE_CLASS,
   EVENT_LIFECYCLE_LABELS,
@@ -20,10 +20,12 @@ export default function EventOverviewClient({
   event,
   canPlan,
   canDeleteEvent,
+  staffing,
 }: {
   event: EventPayload;
   canPlan: boolean;
   canDeleteEvent: boolean;
+  staffing: ReactNode;
 }) {
   const router = useRouter();
   const base = `/events/${event.id}`;
@@ -198,6 +200,8 @@ export default function EventOverviewClient({
           </p>
         )}
       </section>
+
+      {staffing}
 
       {canPlan ? (
         <div>

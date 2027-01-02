@@ -11,6 +11,7 @@ import { addUtcDays, daysCreateInput, loadTemplateDays } from "@/lib/event-struc
 import { toTemplateData } from "@/lib/event-templates";
 import { roleHasPermission } from "@/lib/permissions";
 import type { SessionUser } from "@/lib/session";
+import { loadDayStaffing, openSlotsByEvent } from "@/lib/staffing";
 
 const dayInput = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -65,15 +66,20 @@ export async function GET(req: Request) {
   const eventInclude = { _count: { select: { days: true as const } } };
 
   if (isAdminOrPlanner(session.user)) {
-    const [events, volunteerPoolCount] = await Promise.all([
+    const [events, staffing, volunteerPoolCount] = await Promise.all([
       prisma.event.findMany({
         where: lifecycleWhere,
         orderBy: { startDate: "desc" },
         include: eventInclude,
       }),
+      scope === "active" ? loadDayStaffing(lifecycleWhere) : [],
       poolCount(),
     ]);
-    return NextResponse.json({ events: events.map(toListItem), volunteerPoolCount });
+    const openSlots = openSlotsByEvent(staffing);
+    return NextResponse.json({
+      events: events.map((e) => toListItem({ ...e, openSlots: openSlots.get(e.id) })),
+      volunteerPoolCount,
+    });
   }
 
   const myAssignments = await prisma.assignment.findMany({

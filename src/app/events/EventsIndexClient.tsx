@@ -5,8 +5,8 @@ import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { EventRowBadge } from "@/components/EventRowBadge";
 import { LinkRow } from "@/components/LinkRow";
-import { EVENT_LIFECYCLE_BADGE_CLASS, EVENT_LIFECYCLE_LABELS } from "@/lib/event-lifecycle";
 import type { EventLifecycleStatus } from "@prisma/client";
 
 type EventRow = {
@@ -17,6 +17,8 @@ type EventRow = {
   lifecycleStatus: EventLifecycleStatus;
   schedulePublishedAt: string | null;
   _count: { days: number };
+  /** Nur für die Planung bei aktuellen Veranstaltungen */
+  openSlots?: number;
 };
 
 export default function EventsIndexClient({
@@ -111,18 +113,11 @@ export default function EventsIndexClient({
                     title={ev.name}
                     description={`${format(new Date(ev.startDate), "d. MMM yyyy", { locale: de })} – ${format(new Date(ev.endDate), "d. MMM yyyy", { locale: de })} · ${ev._count.days} ${ev._count.days === 1 ? "Tag" : "Tage"}`}
                     badge={
-                      <span className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-3">
-                        {ev.schedulePublishedAt && (
-                          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                            Plan freigegeben
-                          </span>
-                        )}
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${EVENT_LIFECYCLE_BADGE_CLASS[ev.lifecycleStatus]}`}
-                        >
-                          {EVENT_LIFECYCLE_LABELS[ev.lifecycleStatus]}
-                        </span>
-                      </span>
+                      <EventRowBadge
+                        status={ev.lifecycleStatus}
+                        openSlots={ev.openSlots}
+                        published={!!ev.schedulePublishedAt}
+                      />
                     }
                   />
                 </li>

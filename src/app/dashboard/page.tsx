@@ -3,12 +3,12 @@ import { redirect } from "next/navigation";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { AppPermission, SystemRole } from "@prisma/client";
+import { EventRowBadge } from "@/components/EventRowBadge";
 import { LinkRow } from "@/components/LinkRow";
 import { MyShiftList } from "@/components/MyShiftList";
-import { ProgressRing } from "@/components/ProgressRing";
+import { StaffingRings } from "@/components/StaffingRings";
 import { getAppSession } from "@/lib/api-session";
 import { loadDashboardData } from "@/lib/dashboard-data";
-import { EVENT_LIFECYCLE_BADGE_CLASS, EVENT_LIFECYCLE_LABELS } from "@/lib/event-lifecycle";
 import { loadMyShifts } from "@/lib/my-shifts";
 import { roleHasPermission } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
@@ -75,29 +75,7 @@ export default async function DashboardPage() {
                 Veranstaltung an.
               </p>
             ) : (
-              <div className="mt-6 space-y-8">
-                <div className="flex items-center gap-6">
-                  <ProgressRing value={staffing.planned} total={staffing.total} label="Plätze verplant" />
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Verplant</h3>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                      {staffing.planned} von {staffing.total} Plätzen
-                    </p>
-                    <p className="text-sm text-slate-600 dark:text-slate-400">
-                      {staffing.total - staffing.planned} noch offen
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-6">
-                  <ProgressRing value={staffing.confirmed} total={staffing.total} label="Plätze bestätigt" />
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Bestätigt</h3>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                      {staffing.confirmed} von {staffing.total} Plätzen
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <StaffingRings staffing={staffing} className="mt-6 space-y-8" />
             )}
           </section>
         )}
@@ -116,13 +94,7 @@ export default async function DashboardPage() {
                       icon="calendar"
                       title={ev.name}
                       description={`${format(ev.startDate, "d. MMM", { locale: de })} – ${format(ev.endDate, "d. MMM yyyy", { locale: de })}`}
-                      badge={
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${EVENT_LIFECYCLE_BADGE_CLASS[ev.lifecycleStatus]}`}
-                        >
-                          {EVENT_LIFECYCLE_LABELS[ev.lifecycleStatus]}
-                        </span>
-                      }
+                      badge={<EventRowBadge status={ev.lifecycleStatus} openSlots={ev.openSlots} />}
                     />
                   </li>
                 ))}
