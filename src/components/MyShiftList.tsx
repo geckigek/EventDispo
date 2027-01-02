@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MonthGroups } from "@/components/MonthGroups";
 import { refreshNotifications } from "@/components/Notifications";
 import type { MyShift, MyShiftState } from "@/lib/my-shifts";
 
@@ -18,7 +19,13 @@ const STATE: Record<MyShiftState, { label: string; className: string }> = {
   },
 };
 
-/** Eigene Schichten; mit `compact` ohne Aktionen, für die Übersicht im Dashboard. */
+function countLabel(shifts: MyShift[]): string {
+  const open = shifts.filter((s) => s.state === "requested").length;
+  const total = shifts.length === 1 ? "1 Schicht" : `${shifts.length} Schichten`;
+  return open > 0 ? `${total}, ${open} unbeantwortet` : total;
+}
+
+/** Eigene Schichten nach Jahr und Monat; mit `compact` ohne Gruppen und Aktionen, für die Übersicht im Dashboard. */
 export function MyShiftList({ shifts, compact = false }: { shifts: MyShift[]; compact?: boolean }) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -50,6 +57,55 @@ export function MyShiftList({ shifts, compact = false }: { shifts: MyShift[]; co
     }
   }
 
+  const list = (items: MyShift[]) => (
+    <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+      {items.map((s) => (
+        <li
+          key={s.slotId}
+          className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0 break-words text-sm">
+            <p className="font-semibold text-slate-900 dark:text-slate-100">
+              {s.slot.date}, {s.slot.time}
+            </p>
+            <p className="mt-0.5 text-slate-600 dark:text-slate-400">
+              <Link href={`/events/${s.eventId}/schichtplan`} className="font-medium underline">
+                {s.eventName}
+              </Link>{" "}
+              · {s.slot.area} · {s.slot.shift}
+            </p>
+            {!compact && s.hint && <p className="mt-0.5 text-slate-600 dark:text-slate-400">{s.hint}</p>}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE[s.state].className}`}>
+              {STATE[s.state].label}
+            </span>
+            {!compact && s.state === "requested" && (
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => respond(s, "accept")}
+                className="btn-primary"
+              >
+                Zusagen
+              </button>
+            )}
+            {!compact && (
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => respond(s, "decline")}
+                className="btn-secondary"
+              >
+                {s.state === "waiting" ? "Zurückziehen" : "Absagen"}
+              </button>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <>
       {error && (
@@ -57,52 +113,17 @@ export function MyShiftList({ shifts, compact = false }: { shifts: MyShift[]; co
           {error}
         </p>
       )}
-      <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-        {shifts.map((s) => (
-          <li
-            key={s.slotId}
-            className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="min-w-0 break-words text-sm">
-              <p className="font-semibold text-slate-900 dark:text-slate-100">
-                {s.slot.date}, {s.slot.time}
-              </p>
-              <p className="mt-0.5 text-slate-600 dark:text-slate-400">
-                <Link href={`/events/${s.eventId}/schichtplan`} className="font-medium underline">
-                  {s.eventName}
-                </Link>{" "}
-                · {s.slot.area} · {s.slot.shift}
-              </p>
-              {!compact && s.hint && <p className="mt-0.5 text-slate-600 dark:text-slate-400">{s.hint}</p>}
-            </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATE[s.state].className}`}>
-                {STATE[s.state].label}
-              </span>
-              {!compact && s.state === "requested" && (
-                <button
-                  type="button"
-                  disabled={busyId !== null}
-                  onClick={() => respond(s, "accept")}
-                  className="btn-primary"
-                >
-                  Zusagen
-                </button>
-              )}
-              {!compact && (
-                <button
-                  type="button"
-                  disabled={busyId !== null}
-                  onClick={() => respond(s, "decline")}
-                  className="btn-secondary"
-                >
-                  {s.state === "waiting" ? "Zurückziehen" : "Absagen"}
-                </button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      {compact ? (
+        list(shifts)
+      ) : (
+        <MonthGroups
+          items={shifts}
+          dateOf={(s) => s.day}
+          storageKey="my-shifts-open"
+          countLabel={countLabel}
+          renderItems={list}
+        />
+      )}
     </>
   );
 }

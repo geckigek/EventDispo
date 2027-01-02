@@ -7,8 +7,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EventRowBadge } from "@/components/EventRowBadge";
 import { LinkRow } from "@/components/LinkRow";
+import { MonthGroups } from "@/components/MonthGroups";
 import type { EventLifecycleStatus } from "@prisma/client";
-import { EventGroups } from "./EventGroups";
 
 type EventRow = {
   id: string;
@@ -106,24 +106,32 @@ export default function EventsIndexClient({
                   : "Noch keine aktuellen Veranstaltungen."}
             </p>
           ) : (
-            <EventGroups
-              events={events}
+            <MonthGroups
+              items={events}
+              dateOf={(ev) => ev.startDate}
               storageKey={`events-open-${scope}`}
               onlyFirstYearOpen={scope === "past"}
-              renderEvent={(ev) => (
-                <LinkRow
-                  href={`/events/${ev.id}`}
-                  icon="calendar"
-                  title={ev.name}
-                  description={`${format(new Date(ev.startDate), "d. MMM yyyy", { locale: de })} – ${format(new Date(ev.endDate), "d. MMM yyyy", { locale: de })} · ${ev._count.days} ${ev._count.days === 1 ? "Tag" : "Tage"}`}
-                  badge={
-                    <EventRowBadge
-                      status={ev.lifecycleStatus}
-                      openSlots={ev.openSlots}
-                      published={!!ev.schedulePublishedAt}
-                    />
-                  }
-                />
+              countLabel={({ length }) => (length === 1 ? "1 Veranstaltung" : `${length} Veranstaltungen`)}
+              renderItems={(items) => (
+                <ul className="space-y-2">
+                  {items.map((ev) => (
+                    <li key={ev.id}>
+                      <LinkRow
+                        href={`/events/${ev.id}`}
+                        icon="calendar"
+                        title={ev.name}
+                        description={`${format(new Date(ev.startDate), "d. MMM yyyy", { locale: de })} – ${format(new Date(ev.endDate), "d. MMM yyyy", { locale: de })} · ${ev._count.days} ${ev._count.days === 1 ? "Tag" : "Tage"}`}
+                        badge={
+                          <EventRowBadge
+                            status={ev.lifecycleStatus}
+                            openSlots={ev.openSlots}
+                            published={!!ev.schedulePublishedAt}
+                          />
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
               )}
             />
           )}

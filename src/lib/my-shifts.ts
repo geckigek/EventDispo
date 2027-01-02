@@ -1,4 +1,5 @@
 import { AssignmentStatus, EventLifecycleStatus } from "@prisma/client";
+import { format } from "date-fns";
 import { prisma } from "@/lib/prisma";
 import { compareSlotsByTime, slotDetails, type SlotDetails } from "@/lib/slot-context";
 import { todayDate } from "@/lib/station-history";
@@ -10,6 +11,8 @@ export type MyShift = {
   eventId: string;
   eventName: string;
   state: MyShiftState;
+  /** Tag als yyyy-MM-dd */
+  day: string;
   slot: SlotDetails;
   /** Hinweis der Station, z. B. Treffpunkt */
   hint: string | null;
@@ -61,6 +64,7 @@ export async function loadMyShifts(userId: string): Promise<MyShift[]> {
             : status === AssignmentStatus.RESERVED_SELF
               ? "waiting"
               : "requested",
+        day: format(task.area.eventDay.date, "yyyy-MM-dd"),
         slot: slotDetails(shiftSlot),
         hint: task.subtitle?.trim() || null,
       };

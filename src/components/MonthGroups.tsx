@@ -1,52 +1,68 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { format } from "date-fns";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 
 type Group<T> = { key: string; label: string; items: T[] };
 
-function groupBy<T extends { startDate: string }>(events: T[], keyFormat: string, labelFormat: string): Group<T>[] {
+function groupBy<T>(items: T[], dateOf: (item: T) => string, keyFormat: string, labelFormat: string): Group<T>[] {
   const groups = new Map<string, Group<T>>();
-  for (const event of events) {
-    const date = new Date(event.startDate);
+  for (const item of items) {
+    const date = parseISO(dateOf(item));
     const key = format(date, keyFormat);
     const group = groups.get(key) ?? { key, label: format(date, labelFormat, { locale: de }), items: [] };
     groups.set(key, group);
-    group.items.push(event);
+    group.items.push(item);
   }
   return Array.from(groups.values());
 }
 
-/** Zuletzt gewählter Zustand je Jahr und Monat. Ohne Browserspeicher gelten die Vorgaben. */
-function readOpen(storageKey: string): Record<string, boolean> {
+function readSaved(storageKey: string): string | null {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
-    return saved && typeof saved === "object" ? (saved as Record<string, boolean>) : {};
+    return localStorage.getItem(storageKey);
+  } catch {
+    return null;
+  }
+}
+
+function parseOpen(saved: string | null): Record<string, boolean> {
+  try {
+    const open: unknown = JSON.parse(saved ?? "{}");
+    return open && typeof open === "object" ? (open as Record<string, boolean>) : {};
   } catch {
     return {};
   }
 }
 
-/** Veranstaltungen nach Jahr und Monat des ersten Tages zum Auf- und Zuklappen, in der Reihenfolge der Liste */
-export function EventGroups<T extends { id: string; startDate: string }>({
-  events,
+const noSubscription = () => () => {};
+
+/** Einträge nach Jahr und Monat zum Auf- und Zuklappen, in der Reihenfolge der Liste */
+export function MonthGroups<T>({
+  items,
+  dateOf,
   storageKey,
-  onlyFirstYearOpen,
-  renderEvent,
+  onlyFirstYearOpen = false,
+  countLabel,
+  renderItems,
 }: {
-  events: T[];
+  items: T[];
+  /** ISO-Datum, nach dem gruppiert wird */
+  dateOf: (item: T) => string;
   storageKey: string;
-  onlyFirstYearOpen: boolean;
-  renderEvent: (event: T) => ReactNode;
+  onlyFirstYearOpen?: boolean;
+  countLabel: (items: T[]) => string;
+  renderItems: (items: T[]) => ReactNode;
 }) {
-  const [open, setOpen] = useState(() => readOpen(storageKey));
+  // Zuletzt gewählter Zustand je Jahr und Monat. Auf dem Server und ohne Browserspeicher gelten die Vorgaben.
+  const saved = useSyncExternalStore(noSubscription, () => readSaved(storageKey), () => null);
+  const [changes, setChanges] = useState<Record<string, boolean>>({});
+  const open = { ...parseOpen(saved), ...changes };
 
   function toggle(key: string, isOpen: boolean) {
-    const next = { ...open, [key]: isOpen };
-    setOpen(next);
+    setChanges({ ...changes, [key]: isOpen });
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify({ ...open, [key]: isOpen }));
     } catch {
       // Dann gilt der Zustand nur bis zum Verlassen der Seite.
     }
@@ -64,9 +80,7 @@ export function EventGroups<T extends { id: string; startDate: string }>({
           }}
         >
           {heading}{" "}
-          <span className="text-sm text-slate-500 dark:text-slate-400">
-            {group.items.length === 1 ? "1 Veranstaltung" : `${group.items.length} Veranstaltungen`}
-          </span>
+          <span className="text-sm text-slate-500 dark:text-slate-400">{countLabel(group.items)}</span>
         </summary>
         {children}
       </details>
@@ -75,22 +89,18 @@ export function EventGroups<T extends { id: string; startDate: string }>({
 
   return (
     <div className="space-y-6">
-      {groupBy(events, "yyyy", "yyyy").map((year, i) =>
+      {groupBy(items, dateOf, "yyyy", "yyyy").map((year, i) =>
         section(
           year,
           i === 0 || !onlyFirstYearOpen,
           <h2 className="inline text-xl font-semibold">{year.label}</h2>,
           <div className="mt-3 space-y-4 sm:pl-5">
-            {groupBy(year.items, "yyyy-MM", "MMMM").map((month) =>
+            {groupBy(year.items, dateOf, "yyyy-MM", "MMMM").map((month) =>
               section(
                 month,
                 true,
                 <h3 className="inline text-base font-semibold">{month.label}</h3>,
-                <ul className="mt-2 space-y-2">
-                  {month.items.map((event) => (
-                    <li key={event.id}>{renderEvent(event)}</li>
-                  ))}
-                </ul>,
+                <div className="mt-2">{renderItems(month.items)}</div>,
               ),
             )}
           </div>,

@@ -15,7 +15,7 @@ export default async function MyShiftsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Meine Schichten</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Deine kommenden Schichten und offene Anfragen, nach Datum sortiert.
+          Deine kommenden Schichten und offene Anfragen, nach Jahr und Monat.
         </p>
       </div>
       <div className="panel">
