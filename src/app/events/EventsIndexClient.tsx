@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { EventRowBadge } from "@/components/EventRowBadge";
 import { LinkRow } from "@/components/LinkRow";
 import type { EventLifecycleStatus } from "@prisma/client";
+import { EventGroups } from "./EventGroups";
 
 type EventRow = {
   id: string;
@@ -55,7 +56,8 @@ export default function EventsIndexClient({
       setCanCreateEvent(perms.includes("EVENTS_CREATE"));
 
       const data = await evR.json();
-      setEvents(data.events);
+      // Die API liefert die neuesten zuerst. Bei aktuellen soll die nächste oben stehen.
+      setEvents(scope === "active" ? data.events.reverse() : data.events);
       setPoolCount(typeof data.volunteerPoolCount === "number" ? data.volunteerPoolCount : null);
     })();
   }, [router, scope]);
@@ -104,25 +106,26 @@ export default function EventsIndexClient({
                   : "Noch keine aktuellen Veranstaltungen."}
             </p>
           ) : (
-            <ul className="space-y-2">
-              {events.map((ev) => (
-                <li key={ev.id}>
-                  <LinkRow
-                    href={`/events/${ev.id}`}
-                    icon="calendar"
-                    title={ev.name}
-                    description={`${format(new Date(ev.startDate), "d. MMM yyyy", { locale: de })} – ${format(new Date(ev.endDate), "d. MMM yyyy", { locale: de })} · ${ev._count.days} ${ev._count.days === 1 ? "Tag" : "Tage"}`}
-                    badge={
-                      <EventRowBadge
-                        status={ev.lifecycleStatus}
-                        openSlots={ev.openSlots}
-                        published={!!ev.schedulePublishedAt}
-                      />
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
+            <EventGroups
+              events={events}
+              storageKey={`events-open-${scope}`}
+              onlyFirstYearOpen={scope === "past"}
+              renderEvent={(ev) => (
+                <LinkRow
+                  href={`/events/${ev.id}`}
+                  icon="calendar"
+                  title={ev.name}
+                  description={`${format(new Date(ev.startDate), "d. MMM yyyy", { locale: de })} – ${format(new Date(ev.endDate), "d. MMM yyyy", { locale: de })} · ${ev._count.days} ${ev._count.days === 1 ? "Tag" : "Tage"}`}
+                  badge={
+                    <EventRowBadge
+                      status={ev.lifecycleStatus}
+                      openSlots={ev.openSlots}
+                      published={!!ev.schedulePublishedAt}
+                    />
+                  }
+                />
+              )}
+            />
           )}
         </div>
       )}
